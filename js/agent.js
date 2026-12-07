@@ -8,6 +8,7 @@
   const LN = () => { try { return localStorage.getItem('lmts_lang') || 'ko'; } catch (e) { return 'ko'; } };
   const T = (ko, en, vi) => { const l = LN(); return l === 'en' ? en : l === 'vi' ? vi : ko; };
   let LIST = [];
+  const AI = '<svg class="ag-spk" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2l1.9 5.6L17.5 9.5l-5.6 1.9L10 17l-1.9-5.6L2.5 9.5l5.6-1.9z" fill="#5b7db1"/><path d="M18.5 13l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9z" fill="#9db7dc"/></svg>';   // 최신 AI 표시(별빛 스파클)
 
   // ── A. 추천 조치 실행 ─────────────────────────────────────
   // 항목 유형 → 지시 대상 · 우선순위 · 지시 문구(규칙표)
@@ -30,7 +31,7 @@
     const d = openDir(x);
     if (d) return `<span class="ag-done">✅ ${E(T('지시됨', 'Instructed', 'Đã chỉ thị'))} · ${E(d.id)} · ${E(d.status)}</span>`;
     const p = plan(x);
-    return `<div class="ag-box"><div class="ag-hd">🤖 ${E(T('에이전트 추천', 'Agent proposal', 'Đề xuất của tác tử'))}</div>` +
+    return `<div class="ag-box"><div class="ag-hd">${AI} ${E(T('에이전트 추천', 'Agent proposal', 'Đề xuất của tác tử'))}</div>` +
       `<div class="ag-tx">→ <b>${E(p.to)}</b> · ${E(p.priority)} · ${E(p.text)}</div>` +
       `<button type="button" class="btn btn-primary ag-btn" onclick="AG.run(${i})">${E(T('추천 조치 실행', 'Run proposed action', 'Thực hiện đề xuất'))}</button></div>`;
   }
@@ -41,7 +42,7 @@
     const info = `<b>${E(x.t)}</b><br>${E(T('사실', 'Fact', 'Sự kiện'))}: ${E(x.fact)}<br>${E(T('지시 대상', 'To', 'Gửi tới'))}: <b>${E(p.to)}</b> · ${E(p.priority)}<br>${E(T('지시 내용', 'Instruction', 'Nội dung'))}: ${E(p.text)}<br>` +
       `<span style="color:#b91c1c">${E(T('승인하면 지시가 등록되고 이력이 남습니다. 지시는 접수 → 처리중 → 완료로 관리됩니다.', 'Approving registers the instruction and keeps a history. It is tracked as Received → In progress → Done.', 'Phê duyệt sẽ ghi chỉ thị và lưu lịch sử. Chỉ thị theo dõi: Tiếp nhận → Đang xử lý → Hoàn tất.'))}</span>`;
     askReason({
-      title: '🤖 ' + T('추천 조치 승인', 'Approve proposed action', 'Phê duyệt đề xuất'), info,
+      title: '✨ ' + T('추천 조치 승인', 'Approve proposed action', 'Phê duyệt đề xuất'), info,
       reasons: ['지연 대응', '스캔 누락 확인', '재고 확보', '패킹·배차 독촉', '경로·이벤트 정정', '기타'],
       okText: T('승인 · 지시 등록', 'Approve · Register', 'Phê duyệt · Ghi chỉ thị'),
       onOk: r => {
@@ -127,8 +128,8 @@
     const inp = document.getElementById('ag-q'), out = document.getElementById('ag-a'); if (!inp || !out) return;
     const r = answer(inp.value);
     if (!inp.value.trim()) { out.innerHTML = ''; return; }
-    out.innerHTML = r ? `<div class="ag-ans"><div class="ag-h">🤖 ${E(r.h)}</div><div>${r.b}</div><div class="ag-src">${E(T('※ 시스템에 저장된 데이터의 계산값입니다. 실행이 필요하면 아래 조치 목록의 [추천 조치 실행]에서 승인하세요.', '※ Values computed from data stored in this system. To act, approve in the action list below.', '※ Giá trị tính từ dữ liệu trong hệ thống. Cần xử lý, hãy phê duyệt ở danh sách bên dưới.'))}</div></div>`
-      : `<div class="ag-ans"><div class="ag-h">🤖 ${E(T('모르겠습니다.', "I don't know.", 'Tôi không biết.'))}</div><div>${E(T('이해하지 못한 질문입니다. 추측하지 않고 시스템 데이터로 확인되는 것만 답합니다. 예시 질문:', "I couldn't understand that, and I don't guess. I only answer what the system data shows. Examples:", 'Tôi không hiểu câu hỏi và không đoán. Chỉ trả lời những gì dữ liệu hệ thống cho thấy. Ví dụ:'))}</div><div class="ag-ex">${chips()}</div><div class="ag-src">${E(T('※ 이 질문은 [질문 관리]의 미답 기록에 남았습니다. 자주 쓰는 질문이면 [질문 등록]으로 추가할 수 있습니다.', '※ This question was saved to the unanswered log in [Manage]. You can add it with [Register question].', '※ Câu hỏi đã lưu vào nhật ký chưa trả lời ở [Quản lý]. Có thể thêm bằng [Đăng ký câu hỏi].'))}</div></div>`;
+    out.innerHTML = r ? `<div class="ag-ans"><div class="ag-h">${AI} ${E(r.h)}</div><div>${r.b}</div><div class="ag-src">${E(T('※ 시스템에 저장된 데이터의 계산값입니다. 실행이 필요하면 아래 조치 목록의 [추천 조치 실행]에서 승인하세요.', '※ Values computed from data stored in this system. To act, approve in the action list below.', '※ Giá trị tính từ dữ liệu trong hệ thống. Cần xử lý, hãy phê duyệt ở danh sách bên dưới.'))}</div></div>`
+      : `<div class="ag-ans"><div class="ag-h">${AI} ${E(T('모르겠습니다.', "I don't know.", 'Tôi không biết.'))}</div><div>${E(T('이해하지 못한 질문입니다. 추측하지 않고 시스템 데이터로 확인되는 것만 답합니다. 예시 질문:', "I couldn't understand that, and I don't guess. I only answer what the system data shows. Examples:", 'Tôi không hiểu câu hỏi và không đoán. Chỉ trả lời những gì dữ liệu hệ thống cho thấy. Ví dụ:'))}</div><div class="ag-ex">${chips()}</div><div class="ag-src">${E(T('※ 이 질문은 [질문 관리]의 미답 기록에 남았습니다. 자주 쓰는 질문이면 [질문 등록]으로 추가할 수 있습니다.', '※ This question was saved to the unanswered log in [Manage]. You can add it with [Register question].', '※ Câu hỏi đã lưu vào nhật ký chưa trả lời ở [Quản lý]. Có thể thêm bằng [Đăng ký câu hỏi].'))}</div></div>`;
     if (!r) { logMiss(inp.value); refresh(); }
   }
   function ex(b) { const i = document.getElementById('ag-q'); i.value = b.textContent.replace(/^⭐\s*/, ''); ask(); }
@@ -228,7 +229,7 @@
   function clearMiss() { if (!confirm(T('미답 기록을 모두 삭제할까요?', 'Clear the whole unanswered log?', 'Xóa toàn bộ nhật ký?'))) return; S.set('agentMiss', []); refresh(); manage(); }
   function refresh() { const w = document.getElementById('ag-wrap'), i = document.getElementById('ag-q'), a = document.getElementById('ag-a'); if (!w || !i) return; const v = i.value, ah = a ? a.innerHTML : ''; w.innerHTML = bar(); document.getElementById('ag-q').value = v; document.getElementById('ag-a').innerHTML = ah; }
   function bar() {
-    return `<div class="ag-bar"><span class="ag-ic">🤖</span><input id="ag-q" placeholder="${E(T('무엇이든 물어보세요 — 예: 지연 오더 · 삼성 도착 현황 · 재고 부족 제품 · ORD-…', 'Ask anything — e.g. late orders · Samsung arrival status · stock shortage · ORD-…', 'Hỏi bất kỳ điều gì — vd: đơn trễ · tình trạng giao Samsung · thiếu tồn kho · ORD-…'))}" onkeydown="if(event.key==='Enter')AG.ask()">` +
+    return `<div class="ag-bar"><span class="ag-ic">${AI}</span><input id="ag-q" placeholder="${E(T('무엇이든 물어보세요 — 예: 지연 오더 · 삼성 도착 현황 · 재고 부족 제품 · ORD-…', 'Ask anything — e.g. late orders · Samsung arrival status · stock shortage · ORD-…', 'Hỏi bất kỳ điều gì — vd: đơn trễ · tình trạng giao Samsung · thiếu tồn kho · ORD-…'))}" onkeydown="if(event.key==='Enter')AG.ask()">` +
       `<button type="button" class="btn btn-primary" onclick="AG.ask()">${E(T('질문', 'Ask', 'Hỏi'))}</button></div>` +
       `<div class="ag-chips">${chips()}<span class="ag-tools"><button type="button" class="btn btn-ghost" onclick="AG.reg()">➕ ${E(T('질문 등록', 'Register question', 'Đăng ký câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.manage()">🛠 ${E(T('질문 관리', 'Manage', 'Quản lý'))}${MISS().length ? ` <b class="ag-miss">${MISS().length}</b>` : ''}</button></span></div><div id="ag-a"></div>`;
   }
