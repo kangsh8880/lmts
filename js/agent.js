@@ -83,8 +83,11 @@
 
   function answer(raw) {
     let q = String(raw || '').trim().toLowerCase(); if (!q) return null;
+    const cq0 = cqMatch(q);      // 등록 질문은 별칭 치환 전의 원문으로 판정
     q = q.replace(/삼성전자|삼성/g, 'samsung').replace(/엘지디스플레이|엘지|엘쥐/g, 'lg').replace(/에스케이하이닉스|sk하이닉스|하이닉스/g, 'sk hynix');   // 영문 등록 고객명 대응
     const O = S.orders(), K = DC.kpi();
+    // 0) 사용자가 등록한 질문
+    if (cq0) return cqAnswer(cq0);
     // 1) 오더번호
     const byNo = O.find(o => q.includes(String(o.no).toLowerCase()));
     if (byNo) {
@@ -125,13 +128,109 @@
     const r = answer(inp.value);
     if (!inp.value.trim()) { out.innerHTML = ''; return; }
     out.innerHTML = r ? `<div class="ag-ans"><div class="ag-h">🤖 ${E(r.h)}</div><div>${r.b}</div><div class="ag-src">${E(T('※ 시스템에 저장된 데이터의 계산값입니다. 실행이 필요하면 아래 조치 목록의 [추천 조치 실행]에서 승인하세요.', '※ Values computed from data stored in this system. To act, approve in the action list below.', '※ Giá trị tính từ dữ liệu trong hệ thống. Cần xử lý, hãy phê duyệt ở danh sách bên dưới.'))}</div></div>`
-      : `<div class="ag-ans"><div class="ag-h">🤖 ${E(T('모르겠습니다.', "I don't know.", 'Tôi không biết.'))}</div><div>${E(T('이해하지 못한 질문입니다. 추측하지 않고 시스템 데이터로 확인되는 것만 답합니다. 예시 질문:', "I couldn't understand that, and I don't guess. I only answer what the system data shows. Examples:", 'Tôi không hiểu câu hỏi và không đoán. Chỉ trả lời những gì dữ liệu hệ thống cho thấy. Ví dụ:'))}</div><div class="ag-ex">${EXAMPLES().map(e => `<button type="button" class="btn btn-ghost" onclick="AG.ex(this)">${E(e)}</button>`).join('')}</div></div>`;
-    if (window.i18nApply) try { window.i18nApply(); } catch (e) {}
+      : `<div class="ag-ans"><div class="ag-h">🤖 ${E(T('모르겠습니다.', "I don't know.", 'Tôi không biết.'))}</div><div>${E(T('이해하지 못한 질문입니다. 추측하지 않고 시스템 데이터로 확인되는 것만 답합니다. 예시 질문:', "I couldn't understand that, and I don't guess. I only answer what the system data shows. Examples:", 'Tôi không hiểu câu hỏi và không đoán. Chỉ trả lời những gì dữ liệu hệ thống cho thấy. Ví dụ:'))}</div><div class="ag-ex">${chips()}</div><div class="ag-src">${E(T('※ 이 질문은 [질문 관리]의 미답 기록에 남았습니다. 자주 쓰는 질문이면 [질문 등록]으로 추가할 수 있습니다.', '※ This question was saved to the unanswered log in [Manage]. You can add it with [Register question].', '※ Câu hỏi đã lưu vào nhật ký chưa trả lời ở [Quản lý]. Có thể thêm bằng [Đăng ký câu hỏi].'))}</div></div>`;
+    if (!r) { logMiss(inp.value); refresh(); }
   }
-  function ex(b) { const i = document.getElementById('ag-q'); i.value = b.textContent; ask(); }
+  function ex(b) { const i = document.getElementById('ag-q'); i.value = b.textContent.replace(/^⭐\s*/, ''); ask(); }
+  // ── 질문 등록 · 관리 · 미답 기록 ──────────────────────────
+  const normQ = x => String(x == null ? '' : x).trim().toLowerCase().replace(/\s+/g, ' ');
+  const CQ = () => S.agentQs(), MISS = () => S.agentMiss();
+  const STS = [['', '전체', 'Any', 'Tất cả'], ['진행중', '진행중(도착 전 전체)', 'Active (not arrived)', 'Đang xử lý (chưa đến)'], ['대기', '대기', 'Waiting', 'Chờ'], ['패킹완료', '패킹완료', 'Packed', 'Đã đóng gói'], ['배차완료', '배차완료', 'Dispatched', 'Đã điều xe'], ['운송중', '운송중', 'In transit', 'Đang vận chuyển'], ['도착완료', '도착완료', 'Arrived', 'Đã đến'], ['late', '지연(지연·표준시간 초과)', 'Late', 'Trễ']];
+  const PDS = [['', '전체 기간', 'All time', 'Mọi thời gian'], ['day', '기준일', 'Anchor day', 'Ngày chuẩn'], ['week', '최근 7일(기준일까지)', 'Last 7 days', '7 ngày gần nhất'], ['month', '기준일이 속한 달', 'Anchor month', 'Tháng của ngày chuẩn']];
+  const lbl = a => T(a[1], a[2], a[3]);
+  const fd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  function filt(c) {
+    const k = c.cond || {}, a = DC.anchorDate(); let L = S.orders();
+    if (k.customer) L = L.filter(o => o.customer === k.customer);
+    if (k.product) L = L.filter(o => ordItems(o).some(i => i.product === k.product));
+    if (k.status === '진행중') L = L.filter(o => o.status !== '도착완료');
+    else if (k.status === 'late') L = L.filter(o => o.status === '지연' || (o.status !== '도착완료' && DC.legs(o).some(l => l.over)));
+    else if (k.status) L = L.filter(o => o.status === k.status);
+    if (k.period) {
+      const d = o => String(o.date || '').slice(0, 10), t = new Date(a + 'T00:00:00');
+      if (k.period === 'day') L = L.filter(o => d(o) === a);
+      else if (k.period === 'week') { const s0 = new Date(t); s0.setDate(s0.getDate() - 6); const s1 = fd(s0); L = L.filter(o => d(o) >= s1 && d(o) <= a); }
+      else if (k.period === 'month') L = L.filter(o => d(o).slice(0, 7) === a.slice(0, 7));
+    }
+    return L;
+  }
+  const condTx = c => { const k = c.cond || {}, r = []; if (k.customer) r.push(k.customer); if (k.product) r.push(k.product); if (k.status) r.push(lbl(STS.find(x => x[0] === k.status) || ['', k.status, k.status, k.status])); if (k.period) r.push(lbl(PDS.find(x => x[0] === k.period))); return r.join(' · '); };
+  const nameOf = c => { const l = LN(); return (l === 'en' && c.en) || (l === 'vi' && c.vi) || c.ko; };
+  function cqMatch(q) {
+    const n = normQ(q); let best = null, bl = 0;
+    CQ().forEach(c => [c.ko, c.en, c.vi].forEach(p => { const m = normQ(p); if (m.length >= 2 && n.includes(m) && m.length > bl) { best = c; bl = m.length; } }));
+    return best;
+  }
+  function cqAnswer(c) { const L = filt(c); return { h: `${nameOf(c)} · ${L.length}`, b: `<div style="color:#6b7280;font-size:13px">${E(condTx(c))}</div>` + (L.length ? list(L) : E(T('해당 오더가 없습니다.', 'No matching orders.', 'Không có đơn phù hợp.'))) }; }
+  function logMiss(raw) {
+    const n = normQ(raw); if (n.length < 2) return;
+    const L = MISS().slice(), r = L.find(x => x.q === n), t = now();
+    if (r) { r.count = (r.count || 1) + 1; r.last = t; } else { L.unshift({ q: n, raw: String(raw).trim().slice(0, 100), count: 1, first: t, last: t, lang: LN() }); if (L.length > 100) L.length = 100; }
+    S.set('agentMiss', L);
+  }
+  function chips() {
+    const base = EXAMPLES().filter(e => e !== 'ORD-…');
+    return base.map(e => `<button type="button" class="btn btn-ghost ag-chip" onclick="AG.ex(this)">${E(e)}</button>`).join('') +
+      CQ().map(c => `<button type="button" class="btn btn-ghost ag-chip ag-cq" title="${E(T('등록한 질문', 'Registered question', 'Câu hỏi đã đăng ký'))}" onclick="AG.ex(this)">⭐ ${E(nameOf(c))}</button>`).join('');
+  }
+  const mdl = (id, html) => { let m = document.getElementById(id); if (m) m.remove(); m = document.createElement('div'); m.id = id; m.className = 'modal-bg'; m.innerHTML = `<div class="modal" style="max-width:680px;width:94vw;max-height:88vh;overflow:auto">${html}</div>`; document.body.appendChild(m); m.addEventListener('mousedown', ev => { m._d = ev.target === m; }); m.addEventListener('click', ev => { if (m._d && ev.target === m) m.remove(); }); return m; };
+  const fld = (l, h) => `<label style="font-weight:700;font-size:13px;color:#111;display:block;margin-top:8px">${l}</label>${h}`;
+  const IN = 'style="width:100%;padding:8px;border:1.5px solid #9ca3af;border-radius:6px;font-size:14px"';
+  function reg(pre) {
+    let who = ''; try { who = localStorage.getItem('lmts-handler') || ''; } catch (e) {}
+    const cu = S.customers().map(c => c.name).filter(Boolean), pr = S.products().map(p => p.name).filter(Boolean);
+    const opt = (arr, v) => arr.map(x => `<option value="${E(x)}"${x === v ? ' selected' : ''}>${E(x)}</option>`).join('');
+    const m = mdl('aq-modal', `<div class="modal-title">➕ ${E(T('질문 등록', 'Register a question', 'Đăng ký câu hỏi'))} <button class="btn btn-ghost" style="float:right" onclick="document.getElementById('aq-modal').remove()">✕</button></div>` +
+      `<div style="background:#f4f6f8;border:1.5px solid #9ca3af;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.6">${E(T('질문 문구와 조회 조건을 정하면, 그 문구가 포함된 질문에 시스템 계산값(오더 목록)으로 답합니다. 문구는 한국어·영어·베트남어를 모두 등록할 수 있습니다.', 'Set a phrase and filter; any question containing the phrase is answered from system data (order list). You can register Korean, English and Vietnamese phrases.', 'Đặt cụm từ và điều kiện; câu hỏi chứa cụm từ sẽ được trả lời bằng dữ liệu hệ thống (danh sách đơn). Có thể đăng ký cả Hàn, Anh, Việt.'))}</div>` +
+      fld(T('질문 문구 (한국어) *', 'Phrase (Korean) *', 'Cụm từ (tiếng Hàn) *'), `<input id="aq-ko" ${IN} value="${E(pre || '')}" placeholder="${E(T('예: 이번 주 삼성 출하', 'e.g. 이번 주 삼성 출하', 'vd: 이번 주 삼성 출하'))}">`) +
+      fld(T('English 문구 (선택)', 'English phrase (optional)', 'Cụm từ tiếng Anh (tùy chọn)'), `<input id="aq-en" ${IN} placeholder="this week Samsung shipments">`) +
+      fld(T('Tiếng Việt 문구 (선택)', 'Vietnamese phrase (optional)', 'Cụm từ tiếng Việt (tùy chọn)'), `<input id="aq-vi" ${IN} placeholder="xuất hàng Samsung tuần này">`) +
+      `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">` +
+      `<div>${fld(T('고객사', 'Customer', 'Khách hàng'), `<select id="aq-cu" ${IN}><option value="">${E(T('전체', 'Any', 'Tất cả'))}</option>${opt(cu)}</select>`)}</div>` +
+      `<div>${fld(T('제품', 'Product', 'Sản phẩm'), `<select id="aq-pr" ${IN}><option value="">${E(T('전체', 'Any', 'Tất cả'))}</option>${opt(pr)}</select>`)}</div>` +
+      `<div>${fld(T('오더 상태', 'Order status', 'Trạng thái'), `<select id="aq-st" ${IN}>${STS.map(x => `<option value="${x[0]}">${E(lbl(x))}</option>`).join('')}</select>`)}</div>` +
+      `<div>${fld(T('출하예정일 기간', 'Ship-date period', 'Kỳ ngày xuất'), `<select id="aq-pd" ${IN}>${PDS.map(x => `<option value="${x[0]}">${E(lbl(x))}</option>`).join('')}</select>`)}</div></div>` +
+      fld(T('등록자 *', 'Registered by *', 'Người đăng ký *'), `<input id="aq-by" ${IN} value="${E(who)}">`) +
+      `<div id="aq-err" style="color:#c0392b;font-weight:700;font-size:13px;min-height:18px;margin-top:6px"></div>` +
+      `<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-ghost" onclick="document.getElementById('aq-modal').remove()">${E(T('닫기', 'Close', 'Đóng'))}</button><button class="btn btn-primary" id="aq-ok">${E(T('등록', 'Register', 'Đăng ký'))}</button></div>`);
+    const v = i => m.querySelector('#' + i).value.trim(), err = t => { m.querySelector('#aq-err').textContent = '⚠ ' + t; };
+    m.querySelector('#aq-ok').onclick = () => {
+      const ko = v('aq-ko'), en = v('aq-en'), vi = v('aq-vi'), by = v('aq-by'), cond = { customer: v('aq-cu'), product: v('aq-pr'), status: v('aq-st'), period: v('aq-pd') };
+      if (normQ(ko).length < 2) return err(T('질문 문구(한국어)를 2자 이상 입력하세요.', 'Enter the Korean phrase (2+ chars).', 'Nhập cụm từ tiếng Hàn (từ 2 ký tự).'));
+      if (!cond.customer && !cond.product && !cond.status && !cond.period) return err(T('조회 조건을 하나 이상 선택하세요.', 'Choose at least one filter.', 'Chọn ít nhất một điều kiện.'));
+      if (!by) return err(T('등록자를 입력하세요.', 'Enter your name.', 'Nhập tên người đăng ký.'));
+      const dup = [ko, en, vi].filter(Boolean).find(p => CQ().some(c => [c.ko, c.en, c.vi].some(q => q && normQ(q) === normQ(p))));
+      if (dup) return err(T('이미 등록된 문구입니다: ', 'Phrase already registered: ', 'Cụm từ đã đăng ký: ') + dup);
+      try { localStorage.setItem('lmts-handler', by); } catch (e) {}
+      const L = CQ().slice(), mx = L.reduce((a, c) => Math.max(a, parseInt(String(c.id || '').replace(/\D/g, ''), 10) || 0), 0);
+      L.push({ id: 'AQ-' + String(mx + 1).padStart(3, '0'), ko, en, vi, cond, by, time: now() });
+      S.set('agentQs', L);
+      const ph = [ko, en, vi].filter(Boolean).map(normQ);      // 이 문구로 답할 수 있게 된 미답 기록은 정리
+      S.set('agentMiss', MISS().filter(x => !ph.some(p => x.q.includes(p))));
+      m.remove(); refresh(); if (document.getElementById('aqm-modal')) manage();
+    };
+  }
+  function manage() {
+    const Q = CQ(), M = MISS().slice().sort((a, b) => (b.count || 0) - (a.count || 0) || String(b.last).localeCompare(String(a.last)));
+    const tb = (h, rows) => `<table class="tbl" style="width:100%;font-size:13px"><thead><tr>${h.map(x => `<th>${E(x)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+    mdl('aqm-modal', `<div class="modal-title">🛠 ${E(T('질문 관리', 'Manage questions', 'Quản lý câu hỏi'))} <button class="btn btn-ghost" style="float:right" onclick="document.getElementById('aqm-modal').remove()">✕</button></div>` +
+      `<div style="font-weight:800;margin:6px 0">⭐ ${E(T('등록한 질문', 'Registered questions', 'Câu hỏi đã đăng ký'))} (${Q.length})</div>` +
+      (Q.length ? tb([T('문구', 'Phrase', 'Cụm từ'), T('조건', 'Filter', 'Điều kiện'), T('등록자', 'By', 'Người ĐK'), ''], Q.map((c, i) => `<tr><td>${E([c.ko, c.en, c.vi].filter(Boolean).join(' / '))}</td><td>${E(condTx(c))}</td><td>${E(c.by)}<br><small>${E(String(c.time || '').slice(0, 10))}</small></td><td><button class="btn btn-ghost" onclick="AG.delQ(${i})">${E(T('삭제', 'Delete', 'Xóa'))}</button></td></tr>`).join('')) : `<div style="color:#6b7280">${E(T('아직 없습니다. [질문 등록]으로 추가하세요.', 'None yet. Add with [Register question].', 'Chưa có. Thêm bằng [Đăng ký câu hỏi].'))}</div>`) +
+      `<div style="font-weight:800;margin:14px 0 6px">❓ ${E(T('답하지 못한 질문 기록', 'Unanswered question log', 'Nhật ký câu hỏi chưa trả lời'))} (${M.length}) <small style="font-weight:400;color:#6b7280">${E(T('— 많이 물어본 순', '— most asked first', '— hỏi nhiều nhất trước'))}</small></div>` +
+      (M.length ? tb([T('질문', 'Question', 'Câu hỏi'), T('횟수', 'Count', 'Số lần'), T('최근', 'Last', 'Gần nhất'), ''], M.map((x, i) => `<tr><td>${E(x.raw || x.q)}</td><td style="text-align:center"><b>${x.count || 1}</b></td><td>${E(String(x.last || '').slice(5, 16))}</td><td style="white-space:nowrap"><button class="btn btn-primary" onclick="AG.regMiss(${i})">${E(T('질문 등록', 'Register', 'Đăng ký'))}</button> <button class="btn btn-ghost" onclick="AG.delMiss(${i})">${E(T('삭제', 'Delete', 'Xóa'))}</button></td></tr>`).join('')) + `<div style="text-align:right;margin-top:6px"><button class="btn btn-ghost" onclick="AG.clearMiss()">${E(T('기록 모두 삭제', 'Clear log', 'Xóa toàn bộ'))}</button></div>` : `<div style="color:#6b7280">${E(T('없습니다. "모르겠습니다"가 나온 질문이 여기에 자동으로 쌓입니다.', 'None. Questions answered with "I don\'t know" accumulate here automatically.', 'Chưa có. Câu hỏi "Tôi không biết" sẽ tự động được ghi ở đây.'))}</div>`) +
+      `<div style="font-size:12px;color:#6b7280;margin-top:8px">${E(T('※ 자주 나오는 질문 중 조건 조합(고객·제품·상태·기간)으로 답할 수 없는 것은 개발 추가를 요청하세요.', '※ For frequent questions that filters cannot answer, request a development addition.', '※ Câu hỏi thường gặp mà bộ lọc không trả lời được, hãy yêu cầu phát triển thêm.'))}</div>`);
+    if (window.LMTS_I18N && LN() !== 'ko') try { window.LMTS_I18N.set(LN()); } catch (e) {}
+  }
+  const sortedMiss = () => MISS().slice().sort((a, b) => (b.count || 0) - (a.count || 0) || String(b.last).localeCompare(String(a.last)));
+  function delQ(i) { const L = CQ().slice(); const c = L[i]; if (!c || !confirm(T('이 질문을 삭제할까요?\n', 'Delete this question?\n', 'Xóa câu hỏi này?\n') + c.ko)) return; L.splice(i, 1); S.set('agentQs', L); refresh(); manage(); }
+  function regMiss(i) { const x = sortedMiss()[i]; if (x) reg(x.raw || x.q); }
+  function delMiss(i) { const x = sortedMiss()[i]; if (!x) return; S.set('agentMiss', MISS().filter(y => y.q !== x.q)); refresh(); manage(); }
+  function clearMiss() { if (!confirm(T('미답 기록을 모두 삭제할까요?', 'Clear the whole unanswered log?', 'Xóa toàn bộ nhật ký?'))) return; S.set('agentMiss', []); refresh(); manage(); }
+  function refresh() { const w = document.getElementById('ag-wrap'), i = document.getElementById('ag-q'), a = document.getElementById('ag-a'); if (!w || !i) return; const v = i.value, ah = a ? a.innerHTML : ''; w.innerHTML = bar(); document.getElementById('ag-q').value = v; document.getElementById('ag-a').innerHTML = ah; }
   function bar() {
     return `<div class="ag-bar"><span class="ag-ic">🤖</span><input id="ag-q" placeholder="${E(T('무엇이든 물어보세요 — 예: 지연 오더 · 삼성 도착 현황 · 재고 부족 제품 · ORD-…', 'Ask anything — e.g. late orders · Samsung arrival status · stock shortage · ORD-…', 'Hỏi bất kỳ điều gì — vd: đơn trễ · tình trạng giao Samsung · thiếu tồn kho · ORD-…'))}" onkeydown="if(event.key==='Enter')AG.ask()">` +
-      `<button type="button" class="btn btn-primary" onclick="AG.ask()">${E(T('질문', 'Ask', 'Hỏi'))}</button></div><div id="ag-a"></div>`;
+      `<button type="button" class="btn btn-primary" onclick="AG.ask()">${E(T('질문', 'Ask', 'Hỏi'))}</button></div>` +
+      `<div class="ag-chips">${chips()}<span class="ag-tools"><button type="button" class="btn btn-ghost" onclick="AG.reg()">➕ ${E(T('질문 등록', 'Register question', 'Đăng ký câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.manage()">🛠 ${E(T('질문 관리', 'Manage', 'Quản lý'))}${MISS().length ? ` <b class="ag-miss">${MISS().length}</b>` : ''}</button></span></div><div id="ag-a"></div>`;
   }
-  window.AG = { setList: L => { LIST = L; }, btn, run, ask, ex, bar, answer, plan };
+  window.AG = { reg, manage, delQ, regMiss, delMiss, clearMiss, refresh, setList: L => { LIST = L; }, btn, run, ask, ex, bar, answer, plan };
 })();
