@@ -198,7 +198,7 @@ const DC = (() => {
     const out = [];
     S.alarms().filter(a => a.type === 'OFF_ROUTE').forEach(a => out.push({
       lv: 0, t: `비지정 거점 이벤트 · ${a.orderNo}`, fact: `${a.hub} ${a.event} (${hhmm(a.time)}) — 지정 경로 외 거점`,
-      cause: '경로 변경 미반영 또는 거점 오입력(가설)', act: '출하오더 경로 변경 또는 이벤트 정정 후 알람 확인 처리', go: 'order.html'
+      cause: '경로 변경 미반영 또는 거점 오입력(가설)', act: '출하오더 경로 변경 또는 이벤트 정정 후 알람 확인 처리', go: 'order.html', no: a.orderNo
     }));
     S.orders().forEach(o => {
       const ls = legs(o), ov = ls.filter(l => l.over);
@@ -207,13 +207,13 @@ const DC = (() => {
         out.push({
           lv: o.status === '지연' ? 0 : 1, t: `${o.status === '지연' ? '지연' : '표준시간 초과'} · ${o.no}`,
           fact: (w ? `${shortName(w.from)}→${shortName(w.to)} 실적 ${fmtDur(w.act)} / 표준 ${fmtDur(w.std)} (+${fmtDur(w.act - w.std)})` : `${o.customer} 지연 상태`) + etaTx,
-          cause: '출발 대기·상차 지연 또는 표준시간 과소 설정(가설)', act: '구간 표준시간 재검토, 출발거점 OUT 시각 확인, 필요 시 차량 재배차', go: 'dispatch.html'
+          cause: '출발 대기·상차 지연 또는 표준시간 과소 설정(가설)', act: '구간 표준시간 재검토, 출발거점 OUT 시각 확인, 필요 시 차량 재배차', go: 'dispatch.html', no: o.no
         });
       }
       if (o.status === '대기' && !S.packings().some(p => p.orderNo === o.no))
-        out.push({ lv: 2, t: `패킹 미착수 · ${o.no}`, fact: `${o.customer} · 수량 ${ordQty(o)} 대기 중`, cause: '패킹 작업 미배정(가설)', act: '박스Packing 화면에서 패킹 착수', go: 'packing.html' });
+        out.push({ lv: 2, t: `패킹 미착수 · ${o.no}`, fact: `${o.customer} · 수량 ${ordQty(o)} 대기 중`, cause: '패킹 작업 미배정(가설)', act: '박스Packing 화면에서 패킹 착수', go: 'packing.html', no: o.no });
       else if (o.status !== '도착완료' && S.packings().some(p => p.orderNo === o.no) && !dispatchDone(o))
-        out.push({ lv: 2, t: `배차 미완료 · ${o.no}`, fact: `패킹 완료, 구간 배차 ${new Set(S.dispatches().filter(d => d.orderNo === o.no).map(d => d.legIdx)).size}/${Math.max(0, nodes(o).length - 1)}`, cause: '배차 담당 미지정(가설)', act: '차량배차 화면에서 미배차 구간 지정', go: 'dispatch.html' });
+        out.push({ lv: 2, t: `배차 미완료 · ${o.no}`, fact: `패킹 완료, 구간 배차 ${new Set(S.dispatches().filter(d => d.orderNo === o.no).map(d => d.legIdx)).size}/${Math.max(0, nodes(o).length - 1)}`, cause: '배차 담당 미지정(가설)', act: '차량배차 화면에서 미배차 구간 지정', go: 'dispatch.html', no: o.no });
     });
     // 조기경보: 스캔 누락 의심 / 진행 중 구간 지연·곧 지연 (상태가 이미 '지연'이면 위 알람에 ETA를 병기하므로 중복 생략)
     const sgs = scanGaps(), sgNo = new Set(sgs.map(x => x.o.no));
@@ -221,14 +221,14 @@ const DC = (() => {
       lv: g.kind === 'arrive' && fx && fx.delta >= CFG.bigDelay ? 0 : 1, t: `${g.kind === 'arrive' ? '지연·스캔 누락 의심' : '스캔 누락 의심'} · ${g.o.no}`,
       fact: (g.kind === 'arrive' ? `${shortName(g.from)}→${shortName(g.to)} OUT 후 ${fmtDur(g.el)} 경과 (표준 ${fmtDur(g.std)}), 도착 IN 스캔 없음` : `${shortName(g.from)} IN 후 ${fmtDur(g.el)}째 OUT 스캔 없음`) + fxT,
       cause: g.kind === 'arrive' ? '도착 스캔 누락 또는 실제 운송 지연(가설)' : '출발 스캔 누락 또는 거점 체류 지연(가설)',
-      act: g.kind === 'arrive' ? '기사·거점 담당에게 현재 위치 확인, 누락이면 거점 In/Out에서 보정 등록' : '거점 담당에게 출발 여부 확인, 누락이면 OUT 등록', go: 'tracking.html'
+      act: g.kind === 'arrive' ? '기사·거점 담당에게 현재 위치 확인, 누락이면 거점 In/Out에서 보정 등록' : '거점 담당에게 출발 여부 확인, 누락이면 OUT 등록', go: 'tracking.html', no: g.o.no
     }); });
     S.orders().filter(o => o.status !== '도착완료' && o.status !== '지연' && !sgNo.has(o.no)).forEach(o => {
       const f = forecast(o); if (!f || f.lv == null) return;
       out.push({
         lv: f.lv, t: `${f.kind === 'over' ? '지연 진행 중' : '지연 예상'} · ${o.no}`,
         fact: `${shortName(f.from)}→${shortName(f.to)} 표준 ${fmtDur(f.curStd)} 중 ${fmtDur(f.el)} 경과(${f.pct}%) · 예상 도착 ${f.eta}${f.delta > 0 ? ` (표준 대비 +${fmtDur(f.delta)})` : ''}`,
-        cause: f.kind === 'over' ? '출발 후 운송 지연 또는 표준시간 과소 설정(가설)' : '표준시간 임박 — 도착 지연 가능성(가설)', act: '운송 상황 확인, 고객 사전 안내, 필요 시 대체 수단 검토', go: 'map.html'
+        cause: f.kind === 'over' ? '출발 후 운송 지연 또는 표준시간 과소 설정(가설)' : '표준시간 임박 — 도착 지연 가능성(가설)', act: '운송 상황 확인, 고객 사전 안내, 필요 시 대체 수단 검토', go: 'map.html', no: o.no
       });
     });
     stockShort().forEach(x => out.push({

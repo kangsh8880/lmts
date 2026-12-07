@@ -69,6 +69,7 @@ function calNow() { const d = new Date(); calY = d.getFullYear(); calM = d.getMo
 function calToday() { const d = DC.toDate(DC.anchorDate() + ' 00:00'); calY = d.getFullYear(); calM = d.getMonth(); selDay(DC.anchorDate()); }
 
 function renderOps() {
+  if (window.AG && !document.getElementById('ag-q')) el('ag-wrap').innerHTML = AG.bar();
   const K = DC.kpi(), n = s => K.stage.find(x => x[0] === s)[1], ac = DC.actions(), a = DC.anchorDate(), dc = dayCounts(a);
   el('kpis').innerHTML = [
     kbox('c6', '출하 대기', kv(n('대기'), '건'), '패킹 전', '상태가 대기인 오더', 'js:openOpsKpi(\'wait\')'),
@@ -85,7 +86,8 @@ function renderOps() {
     kbox('c1', '기준일 이벤트', kv(dc.inn + dc.out, '건'), `IN ${dc.inn} · OUT ${dc.out}`, `데이터 기준일 ${a}의 IN/OUT 합계`, 'js:openOpsKpi(\'ev\')')
   ].join('');
   const ac2 = ac; el('act-n').textContent = ac2.length + '건';
-  el('acts').innerHTML = dirsHtml() + (ac2.length ? ac2.map(x => `<div class="al ${x.lv === 0 ? '' : x.lv === 1 ? 'warn' : 'info'}"><b>${DC.esc(x.t)}</b><p>사실: ${DC.esc(x.fact)}<br>원인 후보: ${DC.esc(x.cause)}<br><em>대안: ${DC.esc(x.act)}</em> · <a href="${x.go}">화면 이동</a></p></div>`).join('')
+  if (window.AG) AG.setList(ac2);
+  el('acts').innerHTML = dirsHtml() + (ac2.length ? ac2.map((x, ix) => `<div class="al ${x.lv === 0 ? '' : x.lv === 1 ? 'warn' : 'info'}"><b>${DC.esc(x.t)}</b><p>사실: ${DC.esc(x.fact)}<br>원인 후보: ${DC.esc(x.cause)}<br><em>대안: ${DC.esc(x.act)}</em> · <a href="${x.go}">화면 이동</a></p>${window.AG ? AG.btn(ix) : ''}</div>`).join('')
     : '<div class="empty-n">조치가 필요한 항목이 없습니다</div>');
   el('asof').textContent = `데이터 기준일 ${a}`;
   el('cover').innerHTML = `<b>데이터 확보 현황</b> · 연계: 출하오더·패킹·배차·거점이벤트·알람 · <b>연계 예정</b>: 운송비 · 차량 위치`;
