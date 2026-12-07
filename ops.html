@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>LMTS - 운영관제</title>
   <link rel="stylesheet" href="css/style.css?v=20261127">
-  <link rel="stylesheet" href="css/dash.css?v=20261127">
+  <link rel="stylesheet" href="css/dash.css?v=20261207">
   <link rel="stylesheet" href="css/theme.css?v=20261127">
   <link rel="stylesheet" href="css/mobile.css?v=20261127">
   <script src="js/i18n-dict.js?v=20261127"></script>
@@ -70,6 +70,7 @@
 <div class="sync-bar hidden" id="sync-bar" style="margin:4px 16px 0"><span id="sync-bar-icon">💾</span><span id="sync-bar-text"></span></div>
 <div class="dash-wrap">
   <div class="d-head"><div class="d-title">운영관제<small>일정 · 작업 · 알람</small></div><div class="d-search"><input id="dash-q" placeholder="오더번호 · 제품코드 · 제품명 · 고객사 검색" onkeydown="if(event.key==='Enter')dashSearch()"><button class="pri" onclick="dashSearch()">조회</button><button onclick="dashSearchClear()">초기화</button></div><div class="d-asof" id="asof"></div></div>
+  <div id="ag-wrap"></div>
   <div class="kpi-grid" id="kpis"></div>
   <div class="d-body g-ops">
     <div class="pnl em"><div class="pnl-h"><span id="cal-ttl"></span><span class="cal-nav"><button onclick="calMove(-1)">◀</button><button onclick="calNow()" style="width:auto;padding:0 8px" title="오늘 날짜로 이동">오늘</button><button onclick="calToday()" style="width:auto;padding:0 8px" title="데이터 기준일로 이동">기준일</button><button onclick="calMove(1)">▶</button></span></div>
@@ -93,7 +94,8 @@
 <script src="js/common.js?v=20261127"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="js/export.js?v=20261127"></script>
-<script src="js/dash-core.js?v=20261128b"></script>
-<script src="js/ops.js?v=20261128b"></script>
+<script src="js/dash-core.js?v=20261207"></script>
+<script src="js/agent.js?v=20261207"></script>
+<script src="js/ops.js?v=20261207"></script>
 </body>
 </html>
