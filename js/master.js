@@ -26,6 +26,7 @@ function mstReset(tab) {
   const b = mstBtn(tab); if (b) b.textContent = '+ 등록';
   const c = document.getElementById('mst-cancel-' + tab); if (c) c.remove();
   const ci = el(M.ids[0]); if (ci) ci.readOnly = false;
+  if (typeof mstFilter === 'function') try { mstFilter(tab); } catch (e) {}
 }
 function editMaster(tab, i) {
   const M = MST[tab], it = S.get(M.arr)[i]; if (!it) return;
@@ -64,8 +65,9 @@ function saveMaster(tab) {
     const lat = parseFloat(obj.lat), lng = parseFloat(obj.lng), g = HUB_GEO[obj.name];
     obj.lat = isNaN(lat) ? (g ? g[0] : null) : lat; obj.lng = isNaN(lng) ? (g ? g[1] : null) : lng;
   }
-  const dup = arr.some((x, i) => i !== ed && x[M.keys[0]] === obj[M.keys[0]]);
+  const dup = arr.some((x, i) => i !== ed && NORM(x[M.keys[0]]) === NORM(obj[M.keys[0]]));
   if (dup) return alert('이미 등록된 코드/번호입니다: ' + obj[M.keys[0]]);
+  if (tab !== 'vehicle') { const dn = arr.find((x, i) => i !== ed && NORM(x.name) === NORM(obj.name)); if (dn) return alert(`이미 등록된 이름입니다: ${obj.name} (코드 ${dn.code})\n중복 등록하지 않고 목록의 [수정]을 사용하세요.`); }
   if (ed >= 0) {
     const old = arr[ed], oldName = old.name;
     if (tab !== 'vehicle' && oldName !== obj.name && !confirm(`이름을 "${oldName}" → "${obj.name}"(으)로 바꿉니다.\n기존 오더·이벤트·배차 내역의 이름도 함께 바뀝니다. 계속할까요?`)) return;
@@ -104,6 +106,38 @@ function renderMasterTable(tab) {
   if (tab==='hub') el('hub-table-body').innerHTML = S.hubs().map((h,i)=>
     `<tr><td>${h.code}</td><td><b>${h.name}</b></td><td>${typeTag(h.type)}</td><td>${h.addr||'-'}</td><td>${h.mgr||'-'}</td><td>${h.lat!=null&&h.lat!==''?(+h.lat).toFixed(4)+', '+(+h.lng).toFixed(4):'<span style="color:#c0392b">미입력</span>'}</td>
     <td><button class="btn btn-ghost btn-xs" onclick="editMaster('hub',${i})">수정</button> <button class="btn btn-danger btn-xs" onclick="delItem('hubs',${i})">삭제</button></td></tr>`).join('') || empty(7);
+  if (MST[tab]) mstFilter(tab);
+}
+
+// ─── 입력 즉시 기존 목록 검색 (중복 등록 방지) ─────────────────────
+// 입력칸에 글자·숫자를 넣으면 아래 목록이 그 값을 포함한 행만 남고, 같은 코드·이름이 이미 있으면 빨간 경고를 보인다. (수정 중에는 목록을 줄이지 않음)
+const MST_NUM = new Set(['p-qty','p-weight','v-cap','h-lat','h-lng']);      // 숫자 칸은 검색 조건에서 제외
+const NORM = x => String(x == null ? '' : x).trim().toLowerCase().replace(/\s+/g, '');
+function mstHint(tab) {
+  let h = document.getElementById('mst-hint-' + tab);
+  if (!h) { const w = el('master-' + tab).querySelector('.tbl-wrap'); if (!w) return null; h = document.createElement('div'); h.id = 'mst-hint-' + tab; h.className = 'mst-hint'; w.before(h); }
+  return h;
+}
+function mstFilter(tab) {
+  const M = MST[tab], arr = S.get(M.arr), body = el({customer:'customer-table-body', product:'product-table-body', vehicle:'vehicle-table-body', hub:'hub-table-body'}[tab]);
+  if (!body) return;
+  const conds = [];
+  M.ids.forEach((id, k) => { const e = el(id); if (!e || e.tagName === 'SELECT' || MST_NUM.has(id)) return; const t = NORM(e.value); if (t) conds.push([M.keys[k], t, id]); });
+  const editing = EDIT[tab] >= 0, active = conds.length > 0 && !editing;
+  let shown = 0;
+  body.querySelectorAll('tr').forEach(tr => {
+    const m = /editMaster\('[a-z]+',(\d+)\)/.exec(tr.innerHTML); if (!m) return;
+    const it = arr[+m[1]]; if (!it) return;
+    const ok = !active || conds.every(([k, t]) => NORM(it[k]).includes(t));
+    tr.style.display = ok ? '' : 'none'; tr.classList.toggle('mst-hit', active && ok); if (ok) shown++;
+  });
+  const h = mstHint(tab); if (!h) return;
+  // 같은 코드·이름 = 중복
+  const key = M.keys[0], kv = NORM(el(M.ids[0]).value), nm = tab === 'vehicle' ? null : NORM(el(M.ids[1]).value);
+  const dupK = kv && arr.some((x, i) => i !== EDIT[tab] && NORM(x[key]) === kv), dupN = nm && arr.some((x, i) => i !== EDIT[tab] && NORM(x.name) === nm);
+  if (dupK || dupN) h.innerHTML = `<span class="mst-warn">⚠ 이미 등록되어 있습니다 — ${dupK ? '코드/번호가' : '이름이'} 같은 항목이 목록에 있습니다. 새로 등록하지 말고 [수정]을 사용하세요.</span>`;
+  else if (active) h.innerHTML = `<span class="mst-info">🔍 입력한 값과 일치하는 기존 등록 <b>${shown}</b>건을 표시 중입니다.${shown ? ' 같은 항목이면 새로 등록하지 마세요.' : ' (일치 항목 없음 — 새로 등록할 수 있습니다)'}</span>`;
+  else h.innerHTML = '';
 }
 
 function delItem(key, idx) {
@@ -189,7 +223,10 @@ function saveRoute() {
   if (!cur.origin) return alert('출발 거점을 선택하세요');
   if (!cur.destination) return alert('도착 거점을 선택하세요');
   const arr = S.routes();
-  if (arr.some((r,i)=>i!==rtEdit && r.code===code)) return alert('이미 등록된 Route 코드입니다: '+code);
+  if (arr.some((r,i)=>i!==rtEdit && NORM(r.code)===NORM(code))) return alert('이미 등록된 Route 코드입니다: '+code);
+  const dn = arr.find((r,i)=>i!==rtEdit && NORM(r.name)===NORM(name)); if (dn) return alert(`이미 등록된 Route 명입니다: ${dn.name} (${dn.code})\n중복 등록하지 않고 목록의 [수정]을 사용하세요.`);
+  const sg = x => [x.origin,(x.waypoints||[]).map(w=>w.name+'/'+(w.transport||'')).join('>'),x.destination].join('|'), sm = arr.find((r,i)=>i!==rtEdit && sg(r)===sg(cur));
+  if (sm && !confirm(`같은 경로(출발·경유·도착·운송수단)가 이미 [${sm.code}] ${sm.name}(으)로 등록되어 있습니다.\n그래도 새로 등록할까요?`)) return;
   const obj = Object.assign({code, name, customer:v('rt-customer'), note:v('rt-note').trim()}, cur);
   if (rtEdit >= 0) arr[rtEdit] = Object.assign({}, arr[rtEdit], obj); else arr.push(obj);
   S.set('routes', arr); rtReset(); renderRoutes();
@@ -218,6 +255,7 @@ function renderRoutes() {
       <span class="rt-btn"><button class="btn btn-ghost btn-xs" onclick="editRoute(${i})">수정</button> <button class="btn btn-danger btn-xs" onclick="delRoute(${i})">삭제</button></span></div>
       ${rtChips(r)}${r.note?`<div class="rt-note">${r.note}</div>`:''}</div>`;
   }).join('') || '<div class="empty-n" style="padding:20px;text-align:center;color:var(--gray)">등록된 Route 없음 — 왼쪽에서 등록하거나 [기존 오더에서 Route 자동 생성]을 누르세요</div>';
+  if (typeof rtFilter === 'function') rtFilter();
 }
 // 기존 오더의 경로를 (출발·경유·도착·운송수단) 기준으로 중복 없이 Route 후보로 만든다
 function rtFromOrders() {
@@ -234,9 +272,21 @@ function rtFromOrders() {
   S.set('routes', arr); rtReset(); renderRoutes(); alert(`✅ Route ${add}건을 만들었습니다.\n이름·고객사·비고는 목록에서 [수정]으로 다듬을 수 있습니다.`);
 }
 
+// Route: Route 명·비고 입력 시 목록에서 즉시 검색 (코드는 자동 부여라 제외)
+function rtFilter() {
+  const nm = NORM(v('rt-name')), nt = NORM(v('rt-note')), list = el('route-list'), items = list.querySelectorAll('.rt-item'), arr = S.routes();
+  const active = (nm || nt) && rtEdit < 0; let shown = 0;
+  items.forEach((it, i) => { const r = arr[i]; if (!r) return; const ok = !active || ((!nm || NORM(r.name).includes(nm) || NORM(r.code).includes(nm) || NORM(r.customer).includes(nm)) && (!nt || NORM(r.note).includes(nt))); it.style.display = ok ? '' : 'none'; it.classList.toggle('mst-hit', !!active && ok); if (ok) shown++; });
+  let h = document.getElementById('mst-hint-route'); if (!h) { h = document.createElement('div'); h.id = 'mst-hint-route'; h.className = 'mst-hint'; list.before(h); }
+  const dup = nm && arr.some((r, i) => i !== rtEdit && NORM(r.name) === nm);
+  h.innerHTML = dup ? '<span class="mst-warn">⚠ 이미 등록된 Route 명입니다. 새로 등록하지 말고 [수정]을 사용하세요.</span>' : active ? `<span class="mst-info">🔍 입력한 값과 일치하는 기존 Route <b>${shown}</b>건을 표시 중입니다.${shown ? ' 같은 Route면 새로 등록하지 마세요.' : ' (일치 항목 없음)'}</span>` : '';
+}
+
 // ── 페이지 초기화 ───────────────────────────────────────────────
 window.lmtsReady = function() {
   initNav();
   rtReset();
+  Object.keys(MST).forEach(t => MST[t].ids.forEach(id => { const e = el(id); if (e) { e.addEventListener('input', () => mstFilter(t)); e.addEventListener('change', () => mstFilter(t)); e.setAttribute('autocomplete', 'off'); } }));
+  ['rt-name', 'rt-note'].forEach(id => { const e = el(id); if (e) { e.addEventListener('input', rtFilter); e.setAttribute('autocomplete', 'off'); } });
   showMaster('customer', document.querySelector('#master-tab-btns .btn'));
 };
