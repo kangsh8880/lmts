@@ -205,3 +205,15 @@ body.dash .sync-bar{position:fixed;top:14px;right:170px;font-size:14.5px;margin:
 .pop-go{text-align:right;margin-top:10px;} .pop-go a{text-decoration:none;display:inline-block;}
 #kpi-pop .dt td{white-space:normal;}
 #kpi-pop .dt td:first-child{white-space:nowrap;}
+
+/* 운영 에이전트 */
+.ag-bar{display:flex;gap:6px;align-items:center;margin:0 16px 8px;padding:8px 10px;background:#f4f6f8;border:1.5px solid #9ca3af;border-radius:8px}
+.ag-bar input{flex:1;min-width:0;padding:8px;border:1.5px solid #9ca3af;border-radius:6px;font-size:14px;background:#fff}
+.ag-ic{font-size:20px}
+#ag-a{margin:0 16px 8px}
+.ag-ans{background:#fff;border:1.5px solid #374151;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.6;color:#111}
+.ag-ans ul{margin:4px 0 4px 18px;padding:0}.ag-h{font-weight:800;margin-bottom:4px}.ag-src,.ag-more{font-size:12px;color:#6b7280;margin-top:6px}
+.ag-ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.ag-box{margin-top:6px;padding:6px 8px;background:#f4f6f8;border:1px solid #9ca3af;border-radius:6px}
+.ag-hd{font-weight:700;font-size:12px;color:#1d4ed8}.ag-tx{font-size:13px;margin:2px 0 4px}.ag-btn{padding:4px 10px;font-size:13px}
+.ag-done{display:inline-block;margin-top:6px;font-size:13px;color:#1d4ed8;font-weight:700}
