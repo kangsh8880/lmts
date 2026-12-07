@@ -217,3 +217,7 @@ body.dash .sync-bar{position:fixed;top:14px;right:170px;font-size:14.5px;margin:
 .ag-box{margin-top:6px;padding:6px 8px;background:#f4f6f8;border:1px solid #9ca3af;border-radius:6px}
 .ag-hd{font-weight:700;font-size:12px;color:#1d4ed8}.ag-tx{font-size:13px;margin:2px 0 4px}.ag-btn{padding:4px 10px;font-size:13px}
 .ag-done{display:inline-block;margin-top:6px;font-size:13px;color:#1d4ed8;font-weight:700}
+.ag-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 16px 8px}
+.ag-chip{padding:3px 10px;font-size:13px}.ag-cq{border-color:#374151 !important}
+.ag-tools{margin-left:auto;display:flex;gap:6px}
+.ag-miss{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#fde2e2;color:#b91c1c;font-size:12px;text-align:center}
