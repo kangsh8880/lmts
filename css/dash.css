@@ -221,3 +221,5 @@ body.dash .sync-bar{position:fixed;top:14px;right:170px;font-size:14.5px;margin:
 .ag-chip{padding:3px 10px;font-size:13px}.ag-cq{border-color:#374151 !important}
 .ag-tools{margin-left:auto;display:flex;gap:6px}
 .ag-miss{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#fde2e2;color:#b91c1c;font-size:12px;text-align:center}
+.ag-spk{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}
+.ag-ic .ag-spk{width:26px;height:26px;vertical-align:middle}
