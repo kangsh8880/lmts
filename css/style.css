@@ -562,3 +562,7 @@ button[onclick*="add"], button[onclick*="submit"], button[onclick*="등록"] {
 .r-chip-dest{background:#E8F5E9;color:#1B5E20;border:1px solid #A5D6A7;}
 .r-chip-time{background:#F3F4F6;color:var(--gray);font-size:12px;border:1px solid #e5e7eb;padding:2px 6px;}
 .r-arrow{color:var(--border);font-size:14.5px;margin:0 1px;}
+.mst-hint{min-height:0;margin:6px 0;font-size:13px}.mst-hint:empty{display:none}
+.mst-info{display:block;padding:6px 10px;background:#eef4fb;border:1px solid #9ca3af;border-radius:6px;color:#1d4ed8}
+.mst-warn{display:block;padding:6px 10px;background:#fdecec;border:1.5px solid #374151;border-radius:6px;color:#b91c1c;font-weight:700}
+tr.mst-hit td,.rt-item.mst-hit{background:#fffbe6}
