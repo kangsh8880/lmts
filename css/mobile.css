@@ -10,8 +10,8 @@
   .nav-burger{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1.5px solid #334155;border-radius:10px;background:#D6E4F0;color:#14284A;font-size:22px;line-height:1;cursor:pointer;padding:0}
   .nav-cur{display:block;font-size:17px;font-weight:700;color:#14284A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 0;min-width:0;cursor:pointer}
   .nav-tools{display:contents !important}
-  .nav-tools .lang-sel{display:none !important;order:30;flex:0 0 100% !important;max-width:none !important;height:40px !important;font-size:15px !important}
-  .nav.open .nav-tools .lang-sel{display:block !important;width:100% !important}
+  /* 다국어 선택: 폰에서도 상단에 항상 표시(☰ 안에 숨기지 않음) */
+  .nav-tools .lang-sel{display:block !important;order:4;flex:0 0 auto !important;width:64px !important;max-width:64px !important;height:34px !important;padding:0 2px !important;font-size:12px !important;font-weight:700;border:1.5px solid #334155 !important;border-radius:17px !important;background:#fff !important;color:#14284A !important}
   .nav-burger{order:1}.nav-cur{order:2}.nav .nav-status{order:3 !important}.nav-tools .theme-btn{order:4}
   .nav-tools #manual-btn,.nav-tools .nb-tg{display:none !important}
   .nav .nav-status{display:inline-flex !important;align-items:center;justify-content:center;gap:2px;width:42px;height:34px;padding:0 !important;border:1.5px solid #334155;border-radius:17px;background:#fff;flex:0 0 auto;cursor:pointer;order:5}
@@ -77,7 +77,7 @@
 }
 @media (max-width:420px){
   .nav-logo{font-size:14px !important}
-  .nav-tools .lang-sel{max-width:72px !important}
+  .nav-tools .lang-sel{width:58px !important;max-width:58px !important;font-size:11px !important}
 }
 
 @media (max-width:900px){
