@@ -320,7 +320,7 @@
   /* ④ 글자 최소 크기(읽을 수 있게) — 달력·보조 문구 */
   .cn span,.cal .cn .a,.cal .cn .b,.cal .cn .c,.dn em{font-size:12px !important}
   .abbr,.newsbar .tm,.ml{font-size:12px !important}
-  .m-tabbar .ml{font-size:11.5px !important}
+  .m-tabbar .ml{font-size:12px !important}
   /* ⑤ 하단 탭바(높이 약 62px)에 가려지지 않게 */
   .ev-toast{bottom:78px !important}
   body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
@@ -342,3 +342,124 @@
   #kpi-pop table.dt td:not([data-l])::before{display:none !important}
   #kpi-pop table.dt td{gap:8px !important}
 }
+
+/* ===== 2026-12-11 휴대폰 다크모드 보정 (PC 다크 규칙은 theme.css 유지) ===== */
+@media (max-width:900px){
+  html[data-theme="dark"] .nav-cur{color:#E2E8F0}
+  html[data-theme="dark"] .nav-burger{background:#26334A;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .nav.open .nav-tab.active{background:#2A3C5A !important;border-color:#CBD5E1 !important}
+  html[data-theme="dark"] .m-tabbar{background:#131C2E;border-top-color:#475569}
+  html[data-theme="dark"] .m-tab{color:#B6C3D6}
+  html[data-theme="dark"] .m-tab.on{background:#2A3C5A;color:#fff;outline-color:#CBD5E1}
+  html[data-theme="dark"] .mc-banner{border-color:#64748B}
+  html[data-theme="dark"] .mc-banner.lv0{background:#3A1F27}.mc-banner.lv1{background:#3B3217}
+  html[data-theme="dark"] .mc-banner.lv0{background:#3A1F27}
+  html[data-theme="dark"] .mc-banner.lv1{background:#3B3217}
+  html[data-theme="dark"] .mc-banner.lv2{background:#17372B}
+  html[data-theme="dark"] .mc-bt{color:#F1F5F9}
+  html[data-theme="dark"] .mc-banner.lv0 .mc-bt{color:#FF8A80}
+  html[data-theme="dark"] .mc-bs,html[data-theme="dark"] .mc-cs,html[data-theme="dark"] .mc-cf{color:#CBD5E1}
+  html[data-theme="dark"] .mc-chips span,html[data-theme="dark"] .mc-more,html[data-theme="dark"] .mc-ok,html[data-theme="dark"] .mc-dirbtn{background:#1E293B;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .mc-chips b{color:#F1F5F9}
+  html[data-theme="dark"] .mc-card{background:#1E293B;border-color:#64748B}
+  html[data-theme="dark"] .mc-card.lv0{background:#2B1C26;border-left-color:#FF8A80}
+  html[data-theme="dark"] .mc-card.lv1{background:#2A2414;border-left-color:#F5C451}
+  html[data-theme="dark"] .mc-ct{color:#F1F5F9}
+  html[data-theme="dark"] .mc-go{color:#8AB4FF}
+  html[data-theme="dark"] .mc-dirbtn.new{background:#1E3350;border-color:#8AB4FF}
+  html[data-theme="dark"] .mc-newbadge,html[data-theme="dark"] .ms-dir .mc-newbadge{background:#44212D;color:#FF8A80}
+  html[data-theme="dark"] .mc-donenote{background:#17372B;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .ms-ctx{background:#2A2414;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .ms-ctx.old{background:#1E293B;color:#CBD5E1}
+  html[data-theme="dark"] .ms-box{background:#1E293B;color:#E2E8F0}
+  html[data-theme="dark"] .ms-h button{background:#26334A;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .ms-act{background:#26334A;border-color:#64748B}
+  html[data-theme="dark"] .ms-form{background:#252E3F;border-color:#64748B}
+  html[data-theme="dark"] .ms-chip{background:#26334A;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .ms-chip.on{background:#2A3C5A;border-color:#CBD5E1;color:#fff}
+  html[data-theme="dark"] .ms-done{background:#17372B;color:#E2E8F0}
+  html[data-theme="dark"] .ms-dir{background:#1E293B;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .ms-dir.st-처리중{background:#2A2414}
+  html[data-theme="dark"] .ms-cause{background:#2B1C26;border-color:#6B3A47;color:#E2E8F0}
+  html[data-theme="dark"] .d-dir button{background:#26334A;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .d-dir button.pri{background:#2A3C5A}
+  html[data-theme="dark"] #kpi-pop table.dt tr{background:#1E293B;border-color:#64748B}
+  html[data-theme="dark"] #kpi-pop .pop-sub{color:#CBD5E1}
+  html[data-theme="dark"] #kpi-pop table.dt td::before{color:#94A3B8}
+  html[data-theme="dark"] #kpi-pop table.dt td:first-child{border-bottom-color:#475569 !important}
+  html[data-theme="dark"] .ag-box{background:#252E3F;border-color:#64748B;color:#E2E8F0}
+  html[data-theme="dark"] .ag-hd{color:#8AB4FF}
+  html[data-theme="dark"] .md-ctl{border-color:#64748B}
+  html[data-theme="dark"] .md-ctl button{background:#1E293B;color:#CBD5E1}
+  html[data-theme="dark"] .md-ctl button.on{background:#2A3C5A;color:#fff}
+  html[data-theme="dark"] .ev-toast{background:#1E293B;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .ag-bar{background:#252E3F;border-color:#64748B}
+  html[data-theme="dark"] .ag-bar input{background:#0F172A;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .ag-pop{background:#1E293B;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .ag-pop-hd{background:#26334A;color:#E2E8F0;border-bottom-color:#64748B}
+  html[data-theme="dark"] .ag-pl{background:#1B2434;border-color:#475569}
+  html[data-theme="dark"] .ag-pli{background:#26334A;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .ag-pli.on{background:#2A3C5A;color:#fff;border-color:#CBD5E1}
+  html[data-theme="dark"] .agv-bar{background:#1E293B;border-bottom-color:#475569;color:#E2E8F0}
+  html[data-theme="dark"] .agv-bar select{background:#0F172A;color:#E2E8F0;border-color:#64748B}
+  html[data-theme="dark"] .ag-pf input{background:#0F172A;color:#E2E8F0;border-color:#64748B}
+}
+
+/* 다크모드: K1봇 답변·질문 50 목록 (글자와 배경이 모두 밝아 안 보이던 문제 — PC 다크에도 동일 적용, 배치는 불변) */
+html[data-theme="dark"] .ag-ans{background:#1E293B;color:#E2E8F0;border-color:#64748B}
+html[data-theme="dark"] .ag-qt,html[data-theme="dark"] .ag-src,html[data-theme="dark"] .ag-more{color:#94A3B8}
+html[data-theme="dark"] .ag-basis{color:#CBD5E1;border-left-color:#64748B}
+html[data-theme="dark"] .ag-sec{background:#252E3F;border-color:#475569;color:#E2E8F0}
+html[data-theme="dark"] .ag-g50{background:#26334A;color:#E2E8F0}
+html[data-theme="dark"] .ag-q50{background:#1E293B;color:#E2E8F0;border-color:#64748B}
+html[data-theme="dark"] .ag-q50:hover{background:#26334A}
+html[data-theme="dark"] .ag-q50 b{color:#8AB4FF}
+html[data-theme="dark"] .ag-pf{background:#1E293B;border-bottom-color:#475569}
+html[data-theme="dark"] .ag-pf button{background:#3B82C4;color:#fff}
+html[data-theme="dark"] .rt-sel{background:#252E3F;border-color:#64748B;color:#E2E8F0}
+html[data-theme="dark"] .trk-eta{background:#252E3F;border-color:#64748B;color:#E2E8F0}
+html[data-theme="dark"] .trk-eta span,html[data-theme="dark"] .trk-eta em{color:#94A3B8}
+html[data-theme="dark"] .lg-dup{background:#44212D;border-color:#8A4A58;color:#FF8A80}
+html[data-theme="dark"] .kpi-card{background:#1E293B !important;color:#E2E8F0;border-color:#475569}
+html[data-theme="dark"] .kpi-card .kpi-label{color:#94A3B8}
+html[data-theme="dark"] #mp-m-u{background:#26334A;color:#E2E8F0;border-color:#64748B}
+html[data-theme="dark"] .form-group[style*="background:#fafcff"]{background:#252E3F !important;border-color:#64748B !important}
+html[data-theme="dark"] [style*="background:#fff"]:not(.leaflet-container):not(img):not(.k1):not(i){background:#1E293B !important;color:#E2E8F0}
+html[data-theme="dark"] [style*="background:#F"],html[data-theme="dark"] [style*="background:#f"]{color:#1F2937}
+html[data-theme="dark"] .kpi-val{color:var(--kpi-color,#8AB4FF)}
+@media (max-width:900px){ .kpi-card{padding:14px 12px 12px !important}.kpi-val{font-size:36px !important}.kpi-label{font-size:14px !important} }
+@media (max-width:900px){
+  #kpis .kbox .k-ttl,.k-ttl{white-space:normal !important;line-height:1.2;letter-spacing:0 !important;font-size:13.5px !important}
+  .kpi-card[style*="E6A817"]{--kpi-color:#B45309 !important}
+  .kpi-card[style*="27AE60"]{--kpi-color:#15803D !important}
+}
+html[data-theme="dark"] .kpi-card[style*="E6A817"]{--kpi-color:#F5C451 !important}
+html[data-theme="dark"] .kpi-card[style*="27AE60"]{--kpi-color:#4ADE80 !important}
+@media (max-width:900px){
+  .k-sub{white-space:normal !important;text-overflow:clip !important;overflow:visible !important;line-height:1.25;font-size:12px !important}
+  .mc-cust{font-size:15.5px !important}
+}
+/* 휴대폰: Route 빌더 — 선택 칸을 한 줄 전체 폭으로, 표준시간은 다음 줄 */
+@media (max-width:900px){
+  .rb-row{flex-wrap:wrap !important;gap:6px 8px !important}
+  .rb-row > div:not(.rb-badge):not([style*="flex-shrink"]){flex:1 1 calc(100% - 52px) !important}
+  .rb-row > div[style*="flex-shrink:0"]{flex:1 1 100% !important;justify-content:flex-end;padding-left:44px}
+  .rb-add-row{margin-left:0 !important;flex-wrap:wrap !important}
+  .rb-add-row select{flex:1 1 100% !important;min-width:0 !important}
+  .rb-add-row .btn{flex:1 1 100%}
+  .rb-dest-row{flex-wrap:wrap}
+  .m-tabbar .ml{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .m-tab{padding-top:3px;padding-bottom:3px;justify-content:flex-start}
+}
+@media (max-width:900px){
+  .trk-log-t.mode-t{font-size:18px !important;line-height:1.3}
+  .trk-log-t.mode-t .hp-sub{display:block;font-size:13px;font-weight:400;margin-top:2px}
+}
+html[data-theme="dark"] .mv-cust,html[data-theme="dark"] .hl-g,html[data-theme="dark"] .hp-sub,html[data-theme="dark"] .o-route-hint,html[data-theme="dark"] .d-search small,html[data-theme="dark"] small{color:#A8B6CA}
+html[data-theme="dark"] .hl-b{color:#8AB4FF}
+html[data-theme="dark"] .kpi-card .kpi-val{color:#8AB4FF !important}
+html[data-theme="dark"] .kpi-card[style*="27AE60"] .kpi-val{color:#4ADE80 !important}
+html[data-theme="dark"] .kpi-card[style*="E6A817"] .kpi-val{color:#F5C451 !important}
+html[data-theme="dark"] .kpi-card[style*="C0392B"] .kpi-val{color:#FF8A80 !important}
+html[data-theme="dark"] .fp-btn{background:#3A1F27;color:#FF8A80;border-color:#8A4A58}
+
