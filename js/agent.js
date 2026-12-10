@@ -149,8 +149,8 @@
     if (!w) {
       w = document.createElement('div'); w.id = 'ag-pop'; w.className = 'ag-pop';
       w.innerHTML = `<div class="ag-pop-hd" id="ag-pop-hd">${ico(30)}<b>K1봇 ${E(T('질문·답변', 'Q&A', 'Hỏi đáp'))}</b><span class="ag-pop-sp"></span><button type="button" class="btn btn-ghost" onclick="AG.list50()">📋 ${E(T('경영 질문 50', 'Executive Q 50', '50 câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.clearLog()">${E(T('지우기', 'Clear', 'Xóa'))}</button><button type="button" class="btn btn-ghost" onclick="AG.closePop()">✕</button></div>` +
-        `<div class="ag-pop-main"><div class="ag-pl" id="ag-pl"></div><div class="ag-pop-bd" id="ag-a"></div></div>` +
-        `<div class="ag-pf"><input id="ag-pq" placeholder="${E(T('여기에 질문을 입력하고 Enter', 'Type a question and press Enter', 'Nhập câu hỏi rồi nhấn Enter'))}" onkeydown="if(event.key==='Enter')AG.ask('ag-pq')"><button type="button" class="btn btn-primary" onclick="AG.ask('ag-pq')">${E(T('질문', 'Ask', 'Hỏi'))}</button></div>`;
+        `<div class="ag-pf"><input id="ag-pq" placeholder="${E(T('여기에 질문을 입력하고 Enter', 'Type a question and press Enter', 'Nhập câu hỏi rồi nhấn Enter'))}" onkeydown="if(event.key==='Enter')AG.ask('ag-pq')"><button type="button" class="btn btn-primary" onclick="AG.ask('ag-pq')">${E(T('질문', 'Ask', 'Hỏi'))}</button></div>` +
+        `<div class="ag-pop-main"><div class="ag-pl" id="ag-pl"></div><div class="ag-pop-bd" id="ag-a"></div></div>`;
       document.body.appendChild(w);
       try { const g = JSON.parse(localStorage.getItem('lmts_agpop') || 'null'); if (g && innerWidth > 900) { w.style.left = Math.max(0, Math.min(g.x, innerWidth - 120)) + 'px'; w.style.top = Math.max(0, Math.min(g.y, innerHeight - 60)) + 'px'; w.style.right = 'auto'; if (g.w) { w.style.width = g.w + 'px'; w.style.height = g.h + 'px'; } } } catch (e) { }
       const hd = w.querySelector('#ag-pop-hd'); let d = null;
