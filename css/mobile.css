@@ -273,3 +273,59 @@
   #log-modal .lg-filter .btn{grid-column:1/-1;justify-self:start}
   #log-modal .tbl-wrap{flex:0 0 auto !important;min-height:260px;max-height:none !important;overflow:auto !important}
 }
+
+/* ══════════ 2026-12-11 휴대폰 종합 개선 (폭 900px 이하 전용 · PC 화면 불변) ══════════
+   ① 안쪽 스크롤 제거(페이지 스크롤 하나로) ② K1봇 보조창 = 전체 화면 시트 ③ 보조창(모달) 크기·글자 ④ 글자 최소 크기 ⑤ 하단 탭바와 겹침 방지 */
+@media (max-width:900px){
+  /* ① 안쪽 스크롤 상자 제거: 패널·목록은 내용만큼 늘어나고 화면(페이지) 스크롤만 사용. 표는 가로 스크롤만 허용 */
+  .pnl{max-height:none !important;overflow:visible !important}
+  .pnl-b{max-height:none !important;height:auto !important;flex:none !important;overflow-x:auto !important;overflow-y:visible !important;-webkit-overflow-scrolling:touch}
+  body.one #order-track-display .trk-log-wrap,.trk-log-wrap{flex:none !important;max-height:none !important;min-height:0 !important;overflow-x:auto !important;overflow-y:visible !important}
+  .d-body,.d-body.g-hub,.col{height:auto !important;min-height:0 !important;overflow:visible !important}
+  .dt th{position:static !important}
+  /* ② K1봇 보조창: 전체 화면 시트 (이동·크기조절 없음). 맨 위 줄 = 제목+버튼, 그 아래 입력 → 음성 → 질문 이력(가로) → 답변(남는 공간 전부) */
+  body.ag-open{overflow:hidden !important}
+  .ag-pop{left:0 !important;top:0 !important;right:0 !important;bottom:0 !important;width:100vw !important;height:100dvh !important;max-width:100vw !important;max-height:100dvh !important;min-width:0 !important;min-height:0 !important;border:0 !important;border-radius:0 !important;resize:none !important;box-shadow:none !important;z-index:900;padding-bottom:env(safe-area-inset-bottom)}
+  .ag-pop-hd{padding:6px 8px !important;gap:6px !important;flex-wrap:nowrap !important;cursor:default !important;touch-action:auto !important}
+  .ag-pop-hd b{font-size:16px;white-space:nowrap}
+  .ag-pop-hd .btn{padding:4px 8px !important;min-height:36px !important;font-size:12.5px !important;white-space:nowrap;flex:0 0 auto}
+  .ag-pf{padding:6px 8px !important;gap:6px !important}
+  .ag-pf input{font-size:16px !important;min-height:42px;padding:8px 10px !important}
+  .ag-pf .btn{min-height:42px;padding:0 14px}
+  .agv-bar{gap:6px !important;padding:6px 8px !important}
+  .agv-bar .btn{min-height:36px !important;padding:4px 10px !important;font-size:13px !important}
+  .agv-bar select{flex:1 1 28% !important;max-width:none !important;min-width:0 !important;font-size:13px !important;min-height:36px !important;padding:2px 4px !important}
+  .agv-chk{font-size:13px;flex:1 1 50%}.agv-mic{flex:0 0 auto}.agv-note{font-size:12px}
+  .ag-pop-main{flex-direction:column !important;min-height:0}
+  .ag-pl{flex:0 0 auto !important;display:flex !important;flex-direction:row !important;gap:6px;max-height:none !important;overflow-x:auto !important;overflow-y:hidden !important;border-right:0 !important;border-bottom:1px solid #9ca3af;padding:6px 8px !important;-webkit-overflow-scrolling:touch}
+  .ag-pli{flex:0 0 auto !important;width:auto !important;max-width:72vw;margin:0 !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px !important;padding:6px 10px !important}
+  .ag-pe{font-size:13px;padding:6px}
+  .ag-pop-bd{flex:1 1 0 !important;min-height:0;padding:8px !important;overflow-y:auto !important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .ag-ans{gap:8px}.ag-ai{flex:0 0 44px !important}
+  .ag-h{font-size:16px !important}.ag-qt{font-size:12.5px}.ag-basis{font-size:12.5px}.ag-sec{font-size:13.5px;padding:6px !important}.ag-src{font-size:11.5px !important}
+  .ag-pop .tbl,.ag-pop table{font-size:13px}.ag-pop .ag-tb{display:block;overflow-x:auto;white-space:nowrap}
+  /* K1봇 질문줄(본 화면) */
+  .ag-bar{margin:0 0 8px !important;padding:6px 8px !important;gap:6px !important}
+  .ag-bar input{font-size:16px !important;min-width:0;padding:8px !important}
+  .ag-chips{margin:0 0 8px !important;gap:6px !important}.ag-chips .btn,.ag-chips button{font-size:13px !important;padding:6px 10px !important;min-height:34px}
+  .ag-tools{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%;margin-left:0 !important}
+  .ag-tools .btn{flex:1 1 30%;font-size:13px !important;padding:6px 6px !important;min-height:36px;white-space:nowrap}
+  /* ③ 보조창(모달): 화면 폭 안에서 내용만큼, 넘치면 모달 안에서만 스크롤. 크기 조절 손잡이 제거 */
+  .modal-bg{padding:8px !important;align-items:center !important}
+  .modal-bg .modal,.modal{width:100% !important;max-width:100% !important;max-height:calc(100dvh - 16px) !important;overflow-y:auto !important;overscroll-behavior:contain;resize:none !important;padding:14px !important;border-radius:14px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
+  .modal-title{font-size:18px !important;line-height:1.3;overflow:hidden;margin-bottom:8px !important}
+  .modal-title .btn{margin:0 0 6px 8px}
+  .modal-desc,.modal-step{font-size:14px !important}
+  .ag-q50{font-size:14px;padding:8px 10px}.ag-g50{font-size:14px}
+  /* ④ 글자 최소 크기(읽을 수 있게) — 달력·보조 문구 */
+  .cn span,.cal .cn .a,.cal .cn .b,.cal .cn .c,.dn em{font-size:12px !important}
+  .abbr,.newsbar .tm,.ml{font-size:12px !important}
+  .m-tabbar .ml{font-size:11.5px !important}
+  /* ⑤ 하단 탭바(높이 약 62px)에 가려지지 않게 */
+  .ev-toast{bottom:78px !important}
+  body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+}
+@media (max-width:900px){
+  /* 인라인 11px 보정(휴대폰 가독성) */
+  [style*='font-size:11px']{font-size:12px !important}
+}
