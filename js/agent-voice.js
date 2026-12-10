@@ -21,8 +21,9 @@
 
   // ── 읽을 문장 만들기: 결론 → 핵심 목록(최대 5) → 권장 조치. 구절마다 "쉼(ms)"을 붙여 띄어 읽게 한다 ──
   const ko = () => LN() === 'ko';
-  const clean = s => { let t = String(s || '').replace(/\([^)]*\)/g, '').replace(/https?:\/\/\S+/g, '').replace(/[▶➡️ℹ️※•⚠🔴🟡📋🗺️]/g, ' ');
-    t = t.replace(/ORD-(\d+)-(\d+)/g, (m, a, b) => ko() ? `오더번호 ${a}, ${b}` : `order ${a}, ${b}`);
+  const clean = s => { let t = String(s || '').replace(/\([^)]*\)/g, '').replace(/https?:\/\/\S+/g, '').replace(/[▶➡️ℹ️※•⚠🔴🟡📋🗺️\[\]]/g, ' ');
+    const dg = x => x.split('').join(' ');
+    t = t.replace(/ORD-(\d+)-(\d+)/g, (m, a, b) => ko() ? `오더번호 ${dg(a)} 의 ${dg(b)}` : LN() === 'vi' ? `đơn ${dg(a)} ${dg(b)}` : `order ${dg(a)} ${dg(b)}`);   // 번호는 쉼표 없이 한 덩어리로
     t = t.replace(/→/g, ko() ? ' 에서 ' : LN() === 'vi' ? ' đến ' : ' to ').replace(/\+(\d)/g, (m, d) => (ko() ? '플러스 ' : '+') + d).replace(/\s*\/\s*/g, ' 대 ');
     return t.replace(/\s{2,}/g, ' ').trim(); };
   // 한 덩어리를 구절로 쪼개 쉼을 붙인다: 쉼표·가운뎃점·콜론 = 짧은 쉼, 마침표 = 긴 쉼, 마지막 = end
@@ -41,10 +42,17 @@
     seg.push(...phrase(r.h, 800));                                                                     // 결론(제목) 뒤 가장 길게
     const lead = clean([...doc.body.firstChild.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !/^(UL|TABLE|OL|A)$/.test(n.tagName))).map(n => n.textContent).join(' '));
     if (lead && lead !== clean(r.h)) seg.push(...phrase(lead, 650));
-    const li = [...doc.querySelectorAll('li')].slice(0, 5), tr = [...doc.querySelectorAll('tbody tr')].slice(0, 4);
-    li.forEach((x, i) => seg.push(...phrase((li.length > 1 ? T(`${i + 1}번. `, `Number ${i + 1}. `, `Thứ ${i + 1}. `) : '') + x.textContent, 600)));
-    const hd = [...doc.querySelectorAll('thead th')].map(c => c.textContent.trim());
-    tr.forEach(x => { const c = [...x.children].map(y => y.textContent.trim()); seg.push(...phrase(c.map((v, i) => i && hd[i] ? `${hd[i]} ${v}` : v).join(', '), 600)); });
+    // 항목 하나 = 하나의 절: 번호표 → 항목 번호(ID) → 항목 내용(칸별 짧은 쉼) → 항목 끝(긴 쉼). 항목끼리 내용이 섞이지 않게 한다.
+    const item = (fields, idx, many) => { const o = [], f = fields.map(x => clean(x)).filter(Boolean), pre = many ? T(`${idx + 1}번, `, `Number ${idx + 1}, `, `Thứ ${idx + 1}, `) : '';
+      const isId = /^(오더번호|order |đơn )/.test(f[0] || ''), head = isId ? [pre + f[0]] : [], body = (isId ? f.slice(1) : f).join(', ');
+      if (head.length) o.push({ t: head[0], p: 450 });                                      // ① 항목 번호(ID)만 먼저 한 절
+      let y = (head.length ? '' : pre) + body;                                              // ② 그 항목의 내용은 한 절(쉼표로만 이어 읽음)
+      while (y.length > 130) { let k = y.lastIndexOf(',', 130); if (k < 30) k = y.lastIndexOf(' ', 130); if (k < 30) k = 130; o.push({ t: y.slice(0, k + 1).replace(/,$/, ''), p: 200 }); y = y.slice(k + 1).trim(); }
+      if (y) o.push({ t: y, p: 750 });                                                      // ③ 항목이 끝나면 길게 쉰 뒤 다음 항목
+      return o; };
+    const li = [...doc.querySelectorAll('li')].slice(0, 5), tr = [...doc.querySelectorAll('tbody tr')].slice(0, 4), hd = [...doc.querySelectorAll('thead th')].map(c => c.textContent.trim());
+    li.forEach((x, i) => seg.push(...item(x.textContent.split(/\s+[·]\s+/), i, li.length > 1)));
+    tr.forEach((x, i) => { const c = [...x.children].map(y => y.textContent.trim()); seg.push(...item(c.map((v, k) => k && hd[k] ? `${hd[k]} ${v}` : v), i, tr.length > 1)); });
     const total = doc.querySelectorAll('li').length + doc.querySelectorAll('tbody tr').length, shown = li.length + tr.length;
     if (total > shown) seg.push(...phrase(T(`그 밖에 ${total - shown}건은 화면을 확인하세요.`, `${total - shown} more are on the screen.`, `${total - shown} mục khác xem trên màn hình.`), 600));
     if (r.act) { seg.push({ t: T('권장 조치', 'Recommended action', 'Đề xuất'), p: 450 }); seg.push(...phrase(r.act, 500)); }
