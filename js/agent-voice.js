@@ -19,30 +19,53 @@
   const voicesFor = () => { if (!TTS) return []; const p = LC().slice(0, 2); return speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(p)).sort((a, b) => score(b) - score(a)); };
   function pick() { const L = voicesFor(), want = store.get('lmts_voice_' + LN(), ''); return L.find(v => v.name === want) || L[0] || null; }
 
-  // ── 읽을 문장 만들기: 결론 → 핵심 목록(최대 5) → 권장 조치. 괄호 내용·주소·표시 문자 제거 ──
-  const clean = s => String(s || '').replace(/\([^)]*\)/g, '').replace(/https?:\/\/\S+/g, '').replace(/[▶➡️ℹ️※•·⚠🔴🟡📋🗺️]/g, ' ').replace(/→/g, LN() === 'ko' ? ' 에서 ' : LN() === 'vi' ? ' đến ' : ' to ').replace(/\+(\d)/g, (m, d) => (LN() === 'ko' ? '플러스 ' : '+') + d).replace(/\s*\/\s*/g, ' / ').replace(/\s{2,}/g, ' ').trim();
-  function speechOf(r) {
-    if (!r) return '';
-    const doc = new DOMParser().parseFromString('<div>' + (r.b || '') + '</div>', 'text/html'), out = [];
-    out.push(clean(r.h));
-    const li = [...doc.querySelectorAll('li')].slice(0, 5).map(x => clean(x.textContent)), tr = [...doc.querySelectorAll('tbody tr')].slice(0, 4).map(x => clean([...x.children].map(c => c.textContent).join(', ')));
-    const lead = clean([...doc.body.firstChild.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !/^(UL|TABLE|OL|A)$/.test(n.tagName))).map(n => n.textContent).join(' '));
-    if (lead && lead !== out[0]) out.push(lead);
-    li.forEach(x => out.push(x)); tr.forEach(x => out.push(x));
-    const total = doc.querySelectorAll('li').length + doc.querySelectorAll('tbody tr').length; const shown = li.length + tr.length;
-    if (total > shown) out.push(T(`그 밖에 ${total - shown}건은 화면을 확인하세요.`, `${total - shown} more are on the screen.`, `${total - shown} mục khác xem trên màn hình.`));
-    if (r.act) out.push(T('권장 조치. ', 'Recommended action. ', 'Đề xuất. ') + clean(r.act));
-    return out.filter(Boolean).join('. ').replace(/\.\s*\./g, '.');
+  // ── 읽을 문장 만들기: 결론 → 핵심 목록(최대 5) → 권장 조치. 구절마다 "쉼(ms)"을 붙여 띄어 읽게 한다 ──
+  const ko = () => LN() === 'ko';
+  const clean = s => { let t = String(s || '').replace(/\([^)]*\)/g, '').replace(/https?:\/\/\S+/g, '').replace(/[▶➡️ℹ️※•⚠🔴🟡📋🗺️]/g, ' ');
+    t = t.replace(/ORD-(\d+)-(\d+)/g, (m, a, b) => ko() ? `오더번호 ${a}, ${b}` : `order ${a}, ${b}`);
+    t = t.replace(/→/g, ko() ? ' 에서 ' : LN() === 'vi' ? ' đến ' : ' to ').replace(/\+(\d)/g, (m, d) => (ko() ? '플러스 ' : '+') + d).replace(/\s*\/\s*/g, ' 대 ');
+    return t.replace(/\s{2,}/g, ' ').trim(); };
+  // 한 덩어리를 구절로 쪼개 쉼을 붙인다: 쉼표·가운뎃점·콜론 = 짧은 쉼, 마침표 = 긴 쉼, 마지막 = end
+  function phrase(text, end) {
+    const out = [], t = clean(text); if (!t) return out;
+    let parts = t.split(/(?<=[,;:])\s+|\s+[·|]\s+|(?<=[.!?。])\s+/).map(x => x.trim()).filter(Boolean);
+    for (let i = 0; i < parts.length - 1; i++) if (parts[i].replace(/[,;:.]+$/, '').length < 5) { parts[i + 1] = parts[i] + ' ' + parts[i + 1]; parts.splice(i, 1); i--; }   // 너무 짧은 조각은 다음과 합쳐 뚝뚝 끊기지 않게
+    parts.forEach((x, i) => { const last = i === parts.length - 1, mark = /[.!?。]$/.test(x) ? 1 : 0;
+      let y = x.replace(/[,;:]+$/, ''); while (y.length > 120) { let k = y.lastIndexOf(' ', 120); if (k < 30) k = 120; out.push({ t: y.slice(0, k), p: 150 }); y = y.slice(k).trim(); }
+      out.push({ t: y, p: last ? end : mark ? Math.max(450, end * 0.8) : 280 }); });
+    return out;
   }
-  const chunks = t => { const parts = String(t).split(/(?<=[.!?。])\s+|\n+/).filter(Boolean), res = []; parts.forEach(p => { while (p.length > 140) { let i = p.lastIndexOf(',', 140); if (i < 40) i = p.lastIndexOf(' ', 140); if (i < 40) i = 140; res.push(p.slice(0, i + 1)); p = p.slice(i + 1).trim(); } if (p) res.push(p); }); return res; };
+  function speechOf(r) {
+    if (!r) return [];
+    const doc = new DOMParser().parseFromString('<div>' + (r.b || '') + '</div>', 'text/html'), seg = [];
+    seg.push(...phrase(r.h, 800));                                                                     // 결론(제목) 뒤 가장 길게
+    const lead = clean([...doc.body.firstChild.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !/^(UL|TABLE|OL|A)$/.test(n.tagName))).map(n => n.textContent).join(' '));
+    if (lead && lead !== clean(r.h)) seg.push(...phrase(lead, 650));
+    const li = [...doc.querySelectorAll('li')].slice(0, 5), tr = [...doc.querySelectorAll('tbody tr')].slice(0, 4);
+    li.forEach((x, i) => seg.push(...phrase((li.length > 1 ? T(`${i + 1}번. `, `Number ${i + 1}. `, `Thứ ${i + 1}. `) : '') + x.textContent, 600)));
+    const hd = [...doc.querySelectorAll('thead th')].map(c => c.textContent.trim());
+    tr.forEach(x => { const c = [...x.children].map(y => y.textContent.trim()); seg.push(...phrase(c.map((v, i) => i && hd[i] ? `${hd[i]} ${v}` : v).join(', '), 600)); });
+    const total = doc.querySelectorAll('li').length + doc.querySelectorAll('tbody tr').length, shown = li.length + tr.length;
+    if (total > shown) seg.push(...phrase(T(`그 밖에 ${total - shown}건은 화면을 확인하세요.`, `${total - shown} more are on the screen.`, `${total - shown} mục khác xem trên màn hình.`), 600));
+    if (r.act) { seg.push({ t: T('권장 조치', 'Recommended action', 'Đề xuất'), p: 450 }); seg.push(...phrase(r.act, 500)); }
+    return seg.filter(x => x.t);
+  }
+  const segsOf = x => Array.isArray(x) ? x : phrase(String(x || ''), 600);
+  const pmul = () => parseFloat(store.get('lmts_voice_pause', '1')) || 1;
 
-  let playing = false;
-  function stop() { if (TTS) { speechSynthesis.cancel(); } playing = false; ui(); }
-  function speak(text) {
-    if (!TTS || !text) return false;
+  let playing = false, gen = 0;
+  function stop() { gen++; if (TTS) { speechSynthesis.cancel(); } playing = false; ui(); }
+  function speak(input) {
+    const segs = segsOf(input); if (!TTS || !segs.length) return false;
     stop(); if (rec) { try { rec.abort(); } catch (e) { } }
-    const v = pick(), rate = parseFloat(store.get('lmts_voice_rate', '1')) || 1, q = chunks(text); playing = true; ui();
-    q.forEach((c, i) => { const u = new SpeechSynthesisUtterance(c); u.lang = v ? v.lang : LC(); if (v) u.voice = v; u.rate = rate; u.pitch = 1; if (i === q.length - 1) { u.onend = u.onerror = () => { playing = false; ui(); }; } speechSynthesis.speak(u); });
+    const my = gen, v = pick(), rate = parseFloat(store.get('lmts_voice_rate', '1')) || 1; playing = true; ui();
+    (function next(i) {
+      if (my !== gen) return;
+      if (i >= segs.length) { playing = false; ui(); return; }
+      const u = new SpeechSynthesisUtterance(segs[i].t); u.lang = v ? v.lang : LC(); if (v) u.voice = v; u.rate = rate; u.pitch = 1;
+      let done = false; const go = () => { if (done || my !== gen) return; done = true; setTimeout(() => next(i + 1), Math.round(segs[i].p * pmul())); };
+      u.onend = go; u.onerror = go; speechSynthesis.speak(u);
+    })(0);
     return true;
   }
 
@@ -73,6 +96,7 @@
         `<button type="button" class="btn btn-ghost agv-stop" style="display:none" onclick="AGV.stop()">⏹ ${esc(T('중지', 'Stop', 'Dừng'))}</button>` +
         `<select id="agv-voice" onchange="AGV.setVoice(this.value)" title="${esc(T('읽어주는 음성', 'Voice', 'Giọng đọc'))}">${V.length ? V.map(v => `<option value="${esc(v.name)}" ${cur && v.name === cur.name ? 'selected' : ''}>${esc(v.name.replace(/^Microsoft |^Google /, ''))}</option>`).join('') : `<option>${esc(T('기본 음성', 'Default voice', 'Giọng mặc định'))}</option>`}</select>` +
         `<select id="agv-rate" onchange="AGV.setRate(this.value)" title="${esc(T('속도', 'Speed', 'Tốc độ'))}">${['0.85', '1', '1.15'].map(x => `<option value="${x}" ${rate === x ? 'selected' : ''}>${x === '1' ? esc(T('보통', 'Normal', 'Vừa')) : x < 1 ? esc(T('느리게', 'Slow', 'Chậm')) : esc(T('빠르게', 'Fast', 'Nhanh'))}</option>`).join('')}</select>` : '') +
+      `<select id="agv-pause" onchange="AGV.setPause(this.value)" title="${esc(T('띄어 읽기(쉬는 길이)', 'Pauses', 'Ngắt nghỉ'))}">${['0.6', '1', '1.5'].map(x => `<option value="${x}" ${store.get('lmts_voice_pause', '1') === x ? 'selected' : ''}>${esc(T('띄어읽기 ', 'Pause ', 'Ngắt '))}${x === '1' ? esc(T('보통', 'Normal', 'Vừa')) : x < 1 ? esc(T('좁게', 'Short', 'Ngắn')) : esc(T('넓게', 'Long', 'Dài'))}</option>`).join('')}</select>` +
       `<span id="agv-note" class="agv-note"></span></div>`;
   }
   const api = {
@@ -81,6 +105,7 @@
     setAuto: on => store.set('lmts_voice_auto', on ? '1' : '0'),
     setVoice: n => { store.set('lmts_voice_' + LN(), n); speak(T('이 목소리로 읽어드립니다.', 'I will read in this voice.', 'Tôi sẽ đọc bằng giọng này.')); },
     setRate: r => store.set('lmts_voice_rate', r),
+    setPause: r => { store.set('lmts_voice_pause', r); speak(T('띄어 읽기 간격을 이렇게 조절합니다. 문장 사이에 잠시 쉬고, 다음 내용을 읽습니다.', 'This is the pause length between phrases.', 'Đây là độ dài ngắt nghỉ giữa các cụm từ.')); },
     micAsk: () => mic(t => { if (window.AG) AG.ask('ag-pq', true); }),
     mic
   };
