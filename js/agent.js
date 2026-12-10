@@ -142,17 +142,37 @@
     if (r.go) h += `<div style="margin-top:6px"><a href="${r.go[0]}">▶ ${E(r.go[1])}</a></div>`;
     return h + `<div class="ag-src">${E(T('※ 시스템에 저장된 데이터의 계산값입니다. 실행이 필요하면 아래 조치 목록의 [추천 조치 실행]에서 승인하세요.', '※ Values computed from data stored in this system. To act, approve in the action list below.', '※ Giá trị tính từ dữ liệu trong hệ thống. Cần xử lý, hãy phê duyệt ở danh sách bên dưới.'))}<br>${E(T('K1봇 표시: 전등 황색 = 외부 연결 없이 키워드 모드 · 띠 실선 = 사실(계산값) · 띠 녹/황/적 = 확정된 판정 기준 결과 · 띠 회색 = 판정 기준 없음', 'K1Bot: amber lamp = keyword mode · solid band = fact · green/amber/red band = result by agreed criteria · grey band = no criteria', 'K1Bot: đèn vàng = chế độ từ khóa · vòng liền = sự thật · xanh/vàng/đỏ = theo tiêu chí đã chốt · xám = chưa có tiêu chí'))}</div></div></div>`;
   }
-  function askQ(id) { const r = AQ.run(id), inp = document.getElementById('ag-q'), out = document.getElementById('ag-a'); const m = document.getElementById('aq50-modal'); if (m) m.remove(); if (!r || !out) return; if (inp) inp.value = AQ.text(r.q); out.innerHTML = render(r); out.scrollIntoView({ block: 'nearest' }); }
+  // ── K1봇 보조창: 질문·답변은 별도 창(이동·크기 조절)에 표시 — 본 화면의 기존 내용이 밀리지 않도록 ──
+  function pop() {
+    let w = document.getElementById('ag-pop');
+    if (!w) {
+      w = document.createElement('div'); w.id = 'ag-pop'; w.className = 'ag-pop';
+      w.innerHTML = `<div class="ag-pop-hd" id="ag-pop-hd">${ico(30)}<b>K1봇 ${E(T('질문·답변', 'Q&A', 'Hỏi đáp'))}</b><span class="ag-pop-sp"></span><button type="button" class="btn btn-ghost" onclick="AG.clearLog()">${E(T('지우기', 'Clear', 'Xóa'))}</button><button type="button" class="btn btn-ghost" onclick="AG.closePop()">✕</button></div><div class="ag-pop-bd" id="ag-a"></div>`;
+      document.body.appendChild(w);
+      try { const g = JSON.parse(localStorage.getItem('lmts_agpop') || 'null'); if (g && innerWidth > 900) { w.style.left = Math.max(0, Math.min(g.x, innerWidth - 120)) + 'px'; w.style.top = Math.max(0, Math.min(g.y, innerHeight - 60)) + 'px'; w.style.right = 'auto'; if (g.w) { w.style.width = g.w + 'px'; w.style.height = g.h + 'px'; } } } catch (e) { }
+      const hd = w.querySelector('#ag-pop-hd'); let d = null;
+      hd.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const r = w.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; hd.setPointerCapture(e.pointerId); });
+      hd.addEventListener('pointermove', e => { if (!d) return; w.style.left = Math.max(0, Math.min(e.clientX - d.dx, innerWidth - 80)) + 'px'; w.style.top = Math.max(0, Math.min(e.clientY - d.dy, innerHeight - 40)) + 'px'; w.style.right = 'auto'; });
+      const save = () => { try { const r = w.getBoundingClientRect(); localStorage.setItem('lmts_agpop', JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch (e) { } };
+      hd.addEventListener('pointerup', () => { if (d) { d = null; save(); } }); w.addEventListener('mouseup', save);
+    }
+    w.style.display = 'flex'; return w;
+  }
+  function put(html) { const w = pop(), a = w.querySelector('#ag-a'); a.insertAdjacentHTML('afterbegin', `<div class="ag-ent">${html}</div>`); while (a.children.length > 12) a.lastChild.remove(); a.scrollTop = 0; }
+  function closePop() { const w = document.getElementById('ag-pop'); if (w) w.style.display = 'none'; }
+  function clearLog() { const a = document.getElementById('ag-a'); if (a) a.innerHTML = ''; }
+  function askQ(id) { const r = AQ.run(id), inp = document.getElementById('ag-q'); const m = document.getElementById('aq50-modal'); if (m) m.remove(); if (!r) return; if (inp) inp.value = AQ.text(r.q); put(render(r)); }
   function list50() {
     let body = ''; AQ.groups.forEach((g, gi) => { const L = AQ.items.filter(x => x.g === gi); body += `<div class="ag-g50"><b>${E(g[0])}</b> (${L.length})</div>` + L.map(x => `<button type="button" class="ag-q50" onclick="AG.askQ(${x.id})"><span>Q${x.id}</span> ${E(AQ.text(x))}</button>`).join(''); });
     mdl('aq50-modal', `<div class="modal-title">📋 ${E(T('경영자 질문 50', 'Executive questions (50)', '50 câu hỏi quản trị'))} <button class="btn btn-ghost" style="float:right" onclick="document.getElementById('aq50-modal').remove()">✕</button></div><div class="ag-src" style="margin-bottom:8px">${E(T('출하 시작 → 고객사 창고 도착까지. 누르면 K1봇이 시스템 데이터로 바로 답합니다.', 'From shipment start to customer warehouse. Click to get an answer from system data.', 'Từ lúc xuất hàng đến kho khách hàng. Bấm để nhận câu trả lời từ dữ liệu.'))}</div>${body}`);
   }
   function ask() {
-    const inp = document.getElementById('ag-q'), out = document.getElementById('ag-a'); if (!inp || !out) return;
+    const inp = document.getElementById('ag-q'); if (!inp) return;
     const r = answer(inp.value);
-    if (!inp.value.trim()) { out.innerHTML = ''; return; }
-    out.innerHTML = r ? render(r)
+    if (!inp.value.trim()) return;
+    const html = r ? render(r)
       : `<div class="ag-ans"><div class="ag-ai">${ico(56)}</div><div class="ag-bd"><div class="ag-h">${E(T('모르겠습니다.', "I don't know.", 'Tôi không biết.'))}</div><div>${E(T('이해하지 못한 질문입니다. 추측하지 않고 시스템 데이터로 확인되는 것만 답합니다. 예시 질문:', "I couldn't understand that, and I don't guess. I only answer what the system data shows. Examples:", 'Tôi không hiểu câu hỏi và không đoán. Chỉ trả lời những gì dữ liệu hệ thống cho thấy. Ví dụ:'))}</div><div class="ag-ex">${chips()}</div><div class="ag-src">${E(T('※ 이 질문은 [질문 관리]의 미답 기록에 남았습니다. 자주 쓰는 질문이면 [질문 등록]으로 추가할 수 있습니다.', '※ This question was saved to the unanswered log in [Manage]. You can add it with [Register question].', '※ Câu hỏi đã lưu vào nhật ký chưa trả lời ở [Quản lý]. Có thể thêm bằng [Đăng ký câu hỏi].'))}</div></div></div>`;
+    put(html);
     if (!r) { logMiss(inp.value); refresh(); }
   }
   function ex(b) { const i = document.getElementById('ag-q'); i.value = b.textContent.replace(/^⭐\s*/, ''); ask(); }
@@ -250,11 +270,11 @@
   function regMiss(i) { const x = sortedMiss()[i]; if (x) reg(x.raw || x.q); }
   function delMiss(i) { const x = sortedMiss()[i]; if (!x) return; S.set('agentMiss', MISS().filter(y => y.q !== x.q)); refresh(); manage(); }
   function clearMiss() { if (!confirm(T('미답 기록을 모두 삭제할까요?', 'Clear the whole unanswered log?', 'Xóa toàn bộ nhật ký?'))) return; S.set('agentMiss', []); refresh(); manage(); }
-  function refresh() { const w = document.getElementById('ag-wrap'), i = document.getElementById('ag-q'), a = document.getElementById('ag-a'); if (!w || !i) return; const v = i.value, ah = a ? a.innerHTML : ''; w.innerHTML = bar(); document.getElementById('ag-q').value = v; document.getElementById('ag-a').innerHTML = ah; }
+  function refresh() { const w = document.getElementById('ag-wrap'), i = document.getElementById('ag-q'), a = document.getElementById('ag-a'); if (!w || !i) return; const v = i.value; w.innerHTML = bar(); document.getElementById('ag-q').value = v; }
   function bar() {
     return `<div class="ag-bar"><span class="ag-ic" title="${E(T('K1봇 — 외부 연결 없이 시스템 데이터로만 답합니다(키워드 모드)', 'K1Bot — answers from system data only, no external link (keyword mode)', 'K1Bot — chỉ trả lời từ dữ liệu hệ thống, không kết nối ngoài (chế độ từ khóa)'))}">${ico(40)}</span><b class="ag-nm">K1봇</b><input id="ag-q" placeholder="${E(T('무엇이든 물어보세요 — 예: 지연 오더 · 삼성 도착 현황 · 재고 부족 제품 · ORD-…', 'Ask anything — e.g. late orders · Samsung arrival status · stock shortage · ORD-…', 'Hỏi bất kỳ điều gì — vd: đơn trễ · tình trạng giao Samsung · thiếu tồn kho · ORD-…'))}" onkeydown="if(event.key==='Enter')AG.ask()">` +
       `<button type="button" class="btn btn-primary" onclick="AG.ask()">${E(T('질문', 'Ask', 'Hỏi'))}</button></div>` +
-      `<div class="ag-chips">${chips()}<span class="ag-tools"><button type="button" class="btn btn-ghost" onclick="AG.list50()">📋 ${E(T('경영 질문 50', 'Executive Q 50', '50 câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.reg()">➕ ${E(T('질문 등록', 'Register question', 'Đăng ký câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.manage()">🛠 ${E(T('질문 관리', 'Manage', 'Quản lý'))}${MISS().length ? ` <b class="ag-miss">${MISS().length}</b>` : ''}</button></span></div><div id="ag-a"></div>`;
+      `<div class="ag-chips">${chips()}<span class="ag-tools"><button type="button" class="btn btn-ghost" onclick="AG.list50()">📋 ${E(T('경영 질문 50', 'Executive Q 50', '50 câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.reg()">➕ ${E(T('질문 등록', 'Register question', 'Đăng ký câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.manage()">🛠 ${E(T('질문 관리', 'Manage', 'Quản lý'))}${MISS().length ? ` <b class="ag-miss">${MISS().length}</b>` : ''}</button></span></div>`;
   }
-  window.AG = { askQ, list50, reg, manage, delQ, regMiss, delMiss, clearMiss, refresh, setList: L => { LIST = L; }, btn, run, ask, ex, bar, answer, plan };
+  window.AG = { closePop, clearLog, put, askQ, list50, reg, manage, delQ, regMiss, delMiss, clearMiss, refresh, setList: L => { LIST = L; }, btn, run, ask, ex, bar, answer, plan };
 })();
