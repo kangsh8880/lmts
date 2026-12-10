@@ -99,7 +99,7 @@
         (li && li.cnt && li.late ? `<li style="color:#b91c1c">${E(T('지연 오더입니다', 'This order is late', 'Đơn này bị trễ'))}</li>` : '') + `</ul>` + link('map.html?order=' + encodeURIComponent(o.no), '🗺️ ' + T('위치추적에서 보기', 'View on map', 'Xem trên bản đồ')) };
     }
     // 1-2) 경영 질문 50선
-    if (window.AQ && !byNo) { const m = AQ.match(raw); if (m) return AQ.run(m.it.id); }
+    if (window.AQ && !byNo) { const en = AQ.entity(raw); if (en) return en; const m = AQ.match(raw); if (m) return AQ.run(m.it.id); }
     // 2) 고객명 (+ 도착/지연 등)
     const cu = [...new Set(O.map(o => o.customer).filter(Boolean))].find(c => q.includes(String(c).toLowerCase()) || String(c).toLowerCase().split(/[\s()]/).filter(w => w.length >= 2).some(w => q.includes(w)));
     if (cu) {
@@ -132,7 +132,7 @@
     const ring = r.tone && r.tone !== 'n' ? r.tone : 'n', dash = r.hyp ? '' : '';
     const sec = (ic, t, x) => `<div class="ag-sec"><span class="ag-sic">${ic}</span><div><b>${E(t)}</b> ${x}</div></div>`;
     let h = `<div class="ag-ans"><div class="ag-ai">${ico(56, { ring })}</div><div class="ag-bd">` +
-      (r.q ? `<div class="ag-qt">Q${r.q.id}. ${E(window.AQ.text(r.q))}</div>` : '') +
+      (r.q ? `<div class="ag-qt">${r.q.id > 0 ? 'Q' + r.q.id + '. ' : ''}${E(window.AQ.text(r.q))}</div>` : '') +
       `<div class="ag-h">${E(r.h)}</div>` +
       (r.basis ? `<div class="ag-basis">${E(T('판정 근거', 'Basis', 'Căn cứ'))}: ${E(r.basis)}</div>` : '') +
       `<div>${r.b}</div>`;
@@ -173,6 +173,7 @@
     const i = LOG.findIndex(x => x.q === q); if (i >= 0) LOG.splice(i, 1);     // 같은 질문은 한 줄만 유지(최신 답으로 교체)
     LOG.unshift({ q, html }); LOG = LOG.slice(0, 30); SEL = 0; pop(); paint();
   }
+  function askText(t) { const m = document.getElementById('aq50-modal'); if (m) m.remove(); const i = document.getElementById('ag-pq') || document.getElementById('ag-q'); if (!i) return; i.value = t; ask(i.id); }
   function sel(i) { SEL = i; paint(); }
   function openPop() { pop(); const q = document.getElementById('ag-pq'); if (q) q.focus(); }
   function closePop() { const w = document.getElementById('ag-pop'); if (w) w.style.display = 'none'; }
@@ -180,6 +181,7 @@
   function askQ(id) { const r = AQ.run(id), inp = document.getElementById('ag-q'); const m = document.getElementById('aq50-modal'); if (m) m.remove(); if (!r) return; if (inp) inp.value = AQ.text(r.q); put(render(r), AQ.text(r.q)); }
   function list50() {
     let body = ''; AQ.groups.forEach((g, gi) => { const L = AQ.items.filter(x => x.g === gi); body += `<div class="ag-g50"><b>${E(g[0])}</b> (${L.length})</div>` + L.map(x => `<button type="button" class="ag-q50" onclick="AG.askQ(${x.id})"><span>Q${x.id}</span> ${E(AQ.text(x))}</button>`).join(''); });
+    if (AQ.patterns) { const P = AQ.patterns(); if (P.length) body += `<div class="ag-g50"><b>${E(T('H. 이름을 넣어 묻는 질문 (거점·제품·차량·기사) — 예시', 'H. Ask with a name (hub · product · vehicle · driver) — examples', 'H. Hỏi kèm tên (hub · sản phẩm · xe · tài xế) — ví dụ'))}</b></div>` + P.map(x => `<button type="button" class="ag-q50" onclick="AG.askText(this.dataset.q)" data-q="${E(x)}"><span>▶</span> ${E(x)}</button>`).join('') + `<div class="ag-src">${E(T('거점·제품·차량·기사 이름은 기준정보에 등록된 이름 그대로, 뒤에 "가고 있는 / 있는 / 거쳐간"을 붙이면 상태별로 답합니다.', 'Use names as registered in master data; add "heading to / at / passed" to narrow.', 'Dùng tên như trong danh mục; thêm "đang đến / đang ở / đã qua" để lọc.'))}</div>`; }
     mdl('aq50-modal', `<div class="modal-title">📋 ${E(T('경영자 질문 50', 'Executive questions (50)', '50 câu hỏi quản trị'))} <button class="btn btn-ghost" style="float:right" onclick="document.getElementById('aq50-modal').remove()">✕</button></div><div class="ag-src" style="margin-bottom:8px">${E(T('출하 시작 → 고객사 창고 도착까지. 누르면 K1봇이 시스템 데이터로 바로 답합니다.', 'From shipment start to customer warehouse. Click to get an answer from system data.', 'Từ lúc xuất hàng đến kho khách hàng. Bấm để nhận câu trả lời từ dữ liệu.'))}</div>${body}`);
   }
   function ask(id) {
@@ -293,5 +295,5 @@
       `<button type="button" class="btn btn-primary" onclick="AG.ask()">${E(T('질문', 'Ask', 'Hỏi'))}</button></div>` +
       `<div class="ag-chips">${chips()}<span class="ag-tools"><button type="button" class="btn btn-ghost" onclick="AG.list50()">📋 ${E(T('경영 질문 50', 'Executive Q 50', '50 câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.reg()">➕ ${E(T('질문 등록', 'Register question', 'Đăng ký câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.manage()">🛠 ${E(T('질문 관리', 'Manage', 'Quản lý'))}${MISS().length ? ` <b class="ag-miss">${MISS().length}</b>` : ''}</button></span></div>`;
   }
-  window.AG = { sel, openPop, closePop, clearLog, put, askQ, list50, reg, manage, delQ, regMiss, delMiss, clearMiss, refresh, setList: L => { LIST = L; }, btn, run, ask, ex, bar, answer, plan };
+  window.AG = { askText, sel, openPop, closePop, clearLog, put, askQ, list50, reg, manage, delQ, regMiss, delMiss, clearMiss, refresh, setList: L => { LIST = L; }, btn, run, ask, ex, bar, answer, plan };
 })();

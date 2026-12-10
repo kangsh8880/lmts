@@ -259,6 +259,79 @@
     return R(`${s} ~ ${e}`, kv([T('출하 오더', 'Orders', 'Đơn xuất'), ord.length], [T('거점 OUT', 'Hub OUT', 'Hub OUT'), out], [T('거점 IN', 'Hub IN', 'Hub IN'), inn], [T('도착 완료', 'Arrived', 'Đã đến'), arr], [T('지연', 'Late', 'Trễ'), lt]), { basis: T('기준일 포함 최근 7일(출하일·이벤트일 기준)', 'Last 7 days incl. anchor', '7 ngày gần nhất'), go: ['analytics.html', T('물류분석', 'Analytics', 'Phân tích')] });
   });
 
+
+  // ═══ H. 개체 지정형 질문 — 거점·제품·차량·기사 이름이 들어간 질문 (예: "인천국제공항으로 가고 있는 오더") ═══
+  const nz = x => String(x == null ? '' : x).toLowerCase().replace(/\s+/g, '');
+  const hasAny = (n, arr) => arr.some(k => n.includes(k));
+  const HUBNAMES = () => { const m = {}; S.hubs().forEach(h => { m[h.name] = 1; }); O().forEach(o => nodes(o).forEach(x => { m[x] = 1; })); return Object.keys(m); };
+  function findHub(n) {
+    let best = null, bl = 0;
+    HUBNAMES().forEach(h => {
+      const keys = [nz(h), nz(sn(h))]; const c = /\(([^)]+)\)/.exec(h); if (c) keys.push(nz(c[1]));
+      keys.forEach(k => { if (k.length >= 2 && n.includes(k) && k.length > bl) { best = h; bl = k.length; } });
+    });
+    return best;
+  }
+  const IT = {
+    head: ['가고', '가는', '향하', '향해', '향한', '이동중', '오고', '들어오', '도착예정', '도착할', '가려', 'heading', 'toward', 'goingto', 'tothe', 'đangđến', 'hướng', 'đếnkho'],
+    at: ['있는', '있나', '체류', '머무', '머물', '도착해', '대기중', 'stuck', 'staying', 'waitingat', 'đangở', 'tại', 'ở'],
+    passed: ['거쳐', '거친', '지나', '통과', '경유', '출발한', '떠난', 'passed', 'via', 'through', 'leftfrom', 'đãqua', 'quá']
+  };
+  function entity(raw) {
+    const n = nz(raw); if (n.length < 2) return null;
+    const act0 = act();
+    // ① 거점
+    const hub = findHub(n);
+    if (hub) {
+      const nm = sn(hub), kind = hasAny(n, IT.head) ? 'head' : hasAny(n, IT.passed) ? 'passed' : hasAny(n, IT.at) ? 'at' : 'all';
+      const rowT = (o, x) => oRow(o, x);
+      let rows = [], title, basis, hyp = '', actTx = '', lim = '';
+      if (kind === 'head') {
+        const mv = DC.moving().filter(x => x.to === hub);
+        const later = act0.filter(o => { const i = nodes(o).indexOf(hub); if (i < 0 || mv.some(x => x.o.no === o.no)) return false; const p = DC.position(o); return p.state === 'none' || ((p.state === 'at' || p.state === 'out') && p.idx < i); });
+        title = T(`${nm}(으)로 가고 있는 오더`, `Orders heading to ${nm}`, `Đơn đang đến ${nm}`);
+        const a = mv.length ? `<div><b>${E(T('지금 이동 중 (다음 도착지가 이 거점)', 'Moving now (next stop is this hub)', 'Đang chạy (điểm đến kế tiếp là hub này)'))} ${mv.length}</b></div>` + ol(mv, x => oRow(x.o, `${E(sn(x.from))} → ${E(nm)} · ${x.elapsed != null ? fd(x.elapsed) : '-'} / ${T('표준', 'std', 'chuẩn')} ${x.std != null ? fd(x.std) : '-'}${x.over ? ' <b style="color:#b91c1c">' + T('초과', 'over', 'quá') + '</b>' : ''}`)) : `<div>${E(T('지금 이 거점을 향해 이동 중인 오더는 없습니다.', 'No order is moving toward this hub now.', 'Hiện không có đơn nào đang đến hub này.'))}</div>`;
+        const b = later.length ? `<div style="margin-top:6px"><b>${E(T('경로상 이후 경유·도착 예정', 'Scheduled later on the route', 'Dự kiến đi qua/đến sau'))} ${later.length}</b></div>` + ol(later, o => oRow(o, `${T('현재', 'now', 'hiện')} ${E(DC.position(o).last ? sn(DC.position(o).last.hub) : T('출발 전', 'not departed', 'chưa xuất phát'))}`)) : '';
+        return R(`${title} ${mv.length}${T('건', '', ' đơn')}`, a + b, { basis: T('거점 OUT 후 다음 거점 IN 전인 오더 중 다음 도착지 = 해당 거점. 이후 예정은 경로에 포함된 미도착 오더', 'In transit (after OUT, before next IN) whose next stop is the hub; later = hub still ahead on route', 'Đang chạy (sau OUT, trước IN kế tiếp) có điểm đến kế tiếp là hub; sau đó = hub còn phía trước'), go: ['map.html', T('위치추적', 'Tracking', 'Theo dõi')], q: { id: 'H', ko: raw } });
+      }
+      if (kind === 'at') {
+        const L = act0.filter(o => { const p = DC.position(o); return p.state === 'at' && p.last.hub === hub; });
+        const r = REF();
+        return R(`${nm} ${T('체류 중 오더', 'Orders at hub', 'Đơn đang ở hub')} ${L.length}${T('건', '', ' đơn')}`, ol(L, o => oRow(o, `${T('체류', 'dwell', 'lưu')} ${fd(mn(td(DC.position(o).last.time), r))}`)), { basis: T('해당 거점 IN 이후 OUT이 없는 진행 오더', 'Open orders with IN at the hub and no OUT yet', 'Đơn có IN tại hub và chưa OUT'), go: ['hubscan.html', T('거점 In/Out', 'Hub In/Out', 'Hub In/Out')], q: { id: 'H', ko: raw } });
+      }
+      if (kind === 'passed') {
+        const L = O().filter(o => DC.evsOf(o).some(e => e.hub === hub && e.event === 'OUT'));
+        return R(`${nm} ${T('출발·경유 완료 오더', 'Orders that left the hub', 'Đơn đã rời hub')} ${L.length}${T('건', '', ' đơn')}`, ol(L, o => oRow(o, '')), { basis: T('해당 거점 OUT 이벤트가 있는 오더', 'Orders with an OUT event at the hub', 'Đơn có sự kiện OUT tại hub'), go: ['map.html', T('위치추적', 'Tracking', 'Theo dõi')], q: { id: 'H', ko: raw } });
+      }
+      const L = O().filter(o => nodes(o).includes(hub));
+      return R(`${nm} ${T('관련 오더', 'Orders via hub', 'Đơn liên quan hub')} ${L.length}${T('건', '', ' đơn')}`, ol(L, o => oRow(o, '')), { basis: T('경로에 해당 거점이 포함된 오더', 'Orders whose route includes the hub', 'Đơn có tuyến chứa hub'), lim: T('"가고 있는/있는/거친"을 붙여 물으면 상태별로 좁혀 답합니다.', 'Add "heading to / at / passed" to narrow down.', 'Thêm "đang đến / đang ở / đã qua" để lọc.'), q: { id: 'H', ko: raw } });
+    }
+    // ② 제품
+    const pr = S.products().filter(p => nz(p.name).length >= 2 && (n.includes(nz(p.name)) || (p.code && n.includes(nz(p.code))))).sort((a, b) => nz(b.name).length - nz(a.name).length)[0];
+    if (pr) {
+      const L = O().filter(o => ordItems(o).some(i => i.product === pr.name));
+      const qty = sum(L.map(o => sum(ordItems(o).filter(i => i.product === pr.name).map(i => i.qty))));
+      const m = grp(L, o => o.status);
+      return R(`${pr.name} ${T('오더', 'orders', 'đơn')} ${L.length}${T('건', '', ' đơn')} · ${T('수량', 'qty', 'SL')} ${qty}`, kv(...Object.keys(m).map(k => [stL(k), m[k].length])) + ol(L, o => oRow(o, `${T('박스', 'boxes', 'thùng')} ${o.boxes}`)), { basis: T('오더 품목에 해당 제품이 포함된 오더', 'Orders containing this product', 'Đơn có chứa sản phẩm này'), go: ['order.html', T('출하오더', 'Orders', 'Đơn hàng')], q: { id: 'H', ko: raw } });
+    }
+    // ③ 차량·기사
+    const vh = S.vehicles().find(v => (v.no && n.includes(nz(v.no))) || (v.driver && nz(v.driver).length >= 2 && n.includes(nz(v.driver))));
+    if (vh) {
+      const L = DP().filter(d => d.status !== '취소' && (d.vehicleNo === vh.no || d.driver === vh.driver)).map(d => ({ d, o: O().find(x => x.no === d.orderNo) })).filter(x => x.o);
+      const run = L.filter(x => x.o.status !== '도착완료');
+      return R(`${vh.driver} · ${vh.no} ${T('운행', 'trips', 'chuyến')} ${L.length}${T('건', '', ' chuyến')}`, kv([T('진행 중', 'Open', 'Đang chạy'), run.length], [T('완료', 'Done', 'Xong'), L.length - run.length], [T('차량 상태', 'Vehicle', 'Xe'), E(vh.status || '-')]) + ol(L, x => oRow(x.o, `${E(sn(x.d.fromHub))} → ${E(sn(x.d.toHub))}`)), { basis: T('배차 이력의 차량번호·기사명', 'Vehicle no. / driver in dispatch history', 'Số xe / tài xế trong lịch sử điều xe'), go: ['dispatch.html', T('차량배차', 'Dispatch', 'Điều xe')], q: { id: 'H', ko: raw } });
+    }
+    return null;
+  }
+  // 예시 문장(실제 기준정보 이름으로 생성) — 질문 50 목록의 H 영역에 표시
+  function patterns() {
+    const hubs = S.hubs().filter(h => O().some(o => nodes(o).includes(h.name)) && h.type !== '출발(자사창고)'), h = hubs[1] || hubs[0], p = S.products()[0], v = S.vehicles()[0], out = [];
+    if (h) { const n = sn(h.name); out.push(T(`${n}(으)로 가고 있는 오더`, `Orders heading to ${n}`, `Đơn đang đến ${n}`), T(`${n}에 머물러 있는 오더`, `Orders staying at ${n}`, `Đơn đang ở ${n}`), T(`${n}을(를) 거쳐간 오더`, `Orders that passed ${n}`, `Đơn đã qua ${n}`)); }
+    if (p) out.push(T(`${p.name} 출하 현황`, `${p.name} shipment status`, `Tình hình xuất ${p.name}`));
+    if (v) out.push(T(`${v.driver} 기사 운행 현황`, `Trips of driver ${v.driver}`, `Chuyến của tài xế ${v.driver}`), T(`${v.no} 차량 배차 현황`, `Dispatches of ${v.no}`, `Điều xe của ${v.no}`));
+    return out;
+  }
+
   const GROUPS = [
     [T('A. 출하 준비 (접수·재고·Packing)', 'A. Shipment preparation', 'A. Chuẩn bị xuất hàng')],
     [T('B. 배차·차량', 'B. Dispatch & vehicles', 'B. Điều xe & phương tiện')],
@@ -286,5 +359,5 @@
   }
   function run(id) { const it = items.find(x => x.id === +id); if (!it) return null; try { const r = it.run(); r.q = it; return r; } catch (e) { return { h: T('답변 계산 중 오류', 'Error while computing', 'Lỗi khi tính'), b: E(String(e && e.message || e)), tone: 'n', q: it }; } }
   const text = it => { const l = LN(); return (l === 'en' && it.en) || (l === 'vi' && it.vi) || it.ko; };
-  window.AQ = { items, groups: GROUPS, match, run, text };
+  window.AQ = { entity, patterns, items, groups: GROUPS, match, run, text };
 })();
