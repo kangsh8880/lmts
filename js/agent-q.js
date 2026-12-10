@@ -267,7 +267,7 @@
   function findHub(n) {
     let best = null, bl = 0;
     HUBNAMES().forEach(h => {
-      const keys = [nz(h), nz(sn(h))]; const c = /\(([^)]+)\)/.exec(h); if (c) keys.push(nz(c[1]));
+      const keys = [nz(h), nz(sn(h))]; const c = /\(([^)]+)\)/.exec(h); if (c) keys.push(nz(c[1])); const b0 = nz(sn(h)); [b0.replace(/국제/g, ''), b0.replace(/물류/g, ''), b0.replace(/국제|물류/g, '')].forEach(k => { if (k.length >= 3) keys.push(k); });   // 인천국제공항 → 인천공항 같은 줄임말
       keys.forEach(k => { if (k.length >= 2 && n.includes(k) && k.length > bl) { best = h; bl = k.length; } });
     });
     return best;
@@ -275,7 +275,7 @@
   const IT = {
     head: ['배송', '운송', '수송', '운반', '보내', '출하중', '가고', '가는', '향하', '향해', '향한', '이동중', '오고', '들어오', '도착예정', '도착할', '가려', 'heading', 'toward', 'delivering', 'shippingto', 'intransit', 'đangvậnchuyển', 'đanggiao', 'goingto', 'tothe', 'đangđến', 'hướng', 'đếnkho'],
     at: ['있는', '있나', '체류', '머무', '머물', '도착해', '대기중', 'stuck', 'staying', 'waitingat', 'đangở', 'tại', 'ở'],
-    passed: ['거쳐', '거친', '지나', '통과', '경유', '출발한', '떠난', 'passed', 'via', 'through', 'leftfrom', 'đãqua', 'quá']
+    passed: ['출발', '거쳐', '거친', '지나', '통과', '경유', '출발한', '떠난', 'passed', 'via', 'through', 'leftfrom', 'đãqua', 'quá']
   };
   function entity(raw) {
     const n = nz(raw); if (n.length < 2) return null;
