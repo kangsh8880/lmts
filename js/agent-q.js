@@ -273,7 +273,7 @@
     return best;
   }
   const IT = {
-    head: ['가고', '가는', '향하', '향해', '향한', '이동중', '오고', '들어오', '도착예정', '도착할', '가려', 'heading', 'toward', 'goingto', 'tothe', 'đangđến', 'hướng', 'đếnkho'],
+    head: ['배송', '운송', '수송', '운반', '보내', '출하중', '가고', '가는', '향하', '향해', '향한', '이동중', '오고', '들어오', '도착예정', '도착할', '가려', 'heading', 'toward', 'delivering', 'shippingto', 'intransit', 'đangvậnchuyển', 'đanggiao', 'goingto', 'tothe', 'đangđến', 'hướng', 'đếnkho'],
     at: ['있는', '있나', '체류', '머무', '머물', '도착해', '대기중', 'stuck', 'staying', 'waitingat', 'đangở', 'tại', 'ở'],
     passed: ['거쳐', '거친', '지나', '통과', '경유', '출발한', '떠난', 'passed', 'via', 'through', 'leftfrom', 'đãqua', 'quá']
   };
