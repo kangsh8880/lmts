@@ -150,6 +150,7 @@
       w = document.createElement('div'); w.id = 'ag-pop'; w.className = 'ag-pop';
       w.innerHTML = `<div class="ag-pop-hd" id="ag-pop-hd">${ico(30)}<b>K1봇 ${E(T('질문·답변', 'Q&A', 'Hỏi đáp'))}</b><span class="ag-pop-sp"></span><button type="button" class="btn btn-ghost" onclick="AG.list50()">📋 ${E(T('경영 질문 50', 'Executive Q 50', '50 câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.clearLog()">${E(T('지우기', 'Clear', 'Xóa'))}</button><button type="button" class="btn btn-ghost" onclick="AG.closePop()">✕</button></div>` +
         `<div class="ag-pf"><input id="ag-pq" placeholder="${E(T('여기에 질문을 입력하고 Enter', 'Type a question and press Enter', 'Nhập câu hỏi rồi nhấn Enter'))}" onkeydown="if(event.key==='Enter')AG.ask('ag-pq')"><button type="button" class="btn btn-primary" onclick="AG.ask('ag-pq')">${E(T('질문', 'Ask', 'Hỏi'))}</button></div>` +
+        `${window.AGV ? AGV.bar() : ''}` +
         `<div class="ag-pop-main"><div class="ag-pl" id="ag-pl"></div><div class="ag-pop-bd" id="ag-a"></div></div>`;
       document.body.appendChild(w);
       try { const g = JSON.parse(localStorage.getItem('lmts_agpop') || 'null'); if (g && innerWidth > 900) { w.style.left = Math.max(0, Math.min(g.x, innerWidth - 120)) + 'px'; w.style.top = Math.max(0, Math.min(g.y, innerHeight - 60)) + 'px'; w.style.right = 'auto'; if (g.w) { w.style.width = g.w + 'px'; w.style.height = g.h + 'px'; } } } catch (e) { }
@@ -165,32 +166,36 @@
   function paint() {
     const l = document.getElementById('ag-pl'), a = document.getElementById('ag-a'); if (!l || !a) return;
     l.innerHTML = LOG.length ? LOG.map((x, i) => `<button type="button" class="ag-pli${i === SEL ? ' on' : ''}" onclick="AG.sel(${i})"><span>${LOG.length - i}</span>${E(x.q)}</button>`).join('') : `<div class="ag-pe">${E(T('질문 이력이 여기에 쌓입니다.', 'Your questions appear here.', 'Câu hỏi sẽ hiện ở đây.'))}</div>`;
-    a.innerHTML = LOG.length ? LOG[SEL].html : `<div class="ag-pe">${E(T('아래 입력칸에 질문하세요. 예: 지연 오더 · 정시납품율 · 병목 구간', 'Ask below. e.g. late orders · on-time rate · bottleneck', 'Hãy hỏi bên dưới. vd: đơn trễ · giao đúng hạn · nút thắt'))}</div>`;
+    a.innerHTML = LOG.length ? (window.AGV && AGV.TTS ? `<div class="agv-rd"><button type="button" class="btn btn-ghost" onclick="AG.readSel()">🔊 ${E(T('이 답변 읽어주기', 'Read this answer', 'Đọc câu trả lời'))}</button></div>` : '') + LOG[SEL].html : `<div class="ag-pe">${E(T('아래 입력칸에 질문하세요. 예: 지연 오더 · 정시납품율 · 병목 구간', 'Ask below. e.g. late orders · on-time rate · bottleneck', 'Hãy hỏi bên dưới. vd: đơn trễ · giao đúng hạn · nút thắt'))}</div>`;
     a.scrollTop = 0;
   }
-  function put(html, q) {
+  function put(html, q, sp) {
     q = String(q || '').trim() || '-';
     const i = LOG.findIndex(x => x.q === q); if (i >= 0) LOG.splice(i, 1);     // 같은 질문은 한 줄만 유지(최신 답으로 교체)
-    LOG.unshift({ q, html }); LOG = LOG.slice(0, 30); SEL = 0; pop(); paint();
+    LOG.unshift({ q, html, sp: sp || '' }); LOG = LOG.slice(0, 30); SEL = 0; pop(); paint();
   }
   function askText(t) { const m = document.getElementById('aq50-modal'); if (m) m.remove(); const i = document.getElementById('ag-pq') || document.getElementById('ag-q'); if (!i) return; i.value = t; ask(i.id); }
+  function readSel() { if (window.AGV && LOG[SEL]) AGV.speak(LOG[SEL].sp); }
+  function micMain() { openPop(); if (window.AGV) AGV.micAsk(); }
   function sel(i) { SEL = i; paint(); }
   function openPop() { pop(); const q = document.getElementById('ag-pq'); if (q) q.focus(); }
   function closePop() { const w = document.getElementById('ag-pop'); if (w) w.style.display = 'none'; }
   function clearLog() { LOG = []; SEL = 0; paint(); }
-  function askQ(id) { const r = AQ.run(id), inp = document.getElementById('ag-q'); const m = document.getElementById('aq50-modal'); if (m) m.remove(); if (!r) return; if (inp) inp.value = AQ.text(r.q); put(render(r), AQ.text(r.q)); }
+  function askQ(id) { const r = AQ.run(id), inp = document.getElementById('ag-q'); const m = document.getElementById('aq50-modal'); if (m) m.remove(); if (!r) return; if (inp) inp.value = AQ.text(r.q); const sp = window.AGV ? AGV.speechOf(r) : ''; put(render(r), AQ.text(r.q), sp); if (window.AGV && sp && AGV.isAuto()) AGV.speak(sp); }
   function list50() {
     let body = ''; AQ.groups.forEach((g, gi) => { const L = AQ.items.filter(x => x.g === gi); body += `<div class="ag-g50"><b>${E(g[0])}</b> (${L.length})</div>` + L.map(x => `<button type="button" class="ag-q50" onclick="AG.askQ(${x.id})"><span>Q${x.id}</span> ${E(AQ.text(x))}</button>`).join(''); });
     if (AQ.patterns) { const P = AQ.patterns(); if (P.length) body += `<div class="ag-g50"><b>${E(T('H. 이름을 넣어 묻는 질문 (거점·제품·차량·기사) — 예시', 'H. Ask with a name (hub · product · vehicle · driver) — examples', 'H. Hỏi kèm tên (hub · sản phẩm · xe · tài xế) — ví dụ'))}</b></div>` + P.map(x => `<button type="button" class="ag-q50" onclick="AG.askText(this.dataset.q)" data-q="${E(x)}"><span>▶</span> ${E(x)}</button>`).join('') + `<div class="ag-src">${E(T('거점·제품·차량·기사 이름은 기준정보에 등록된 이름 그대로, 뒤에 "가고 있는 / 있는 / 거쳐간"을 붙이면 상태별로 답합니다.', 'Use names as registered in master data; add "heading to / at / passed" to narrow.', 'Dùng tên như trong danh mục; thêm "đang đến / đang ở / đã qua" để lọc.'))}</div>`; }
     mdl('aq50-modal', `<div class="modal-title">📋 ${E(T('경영자 질문 50', 'Executive questions (50)', '50 câu hỏi quản trị'))} <button class="btn btn-ghost" style="float:right" onclick="document.getElementById('aq50-modal').remove()">✕</button></div><div class="ag-src" style="margin-bottom:8px">${E(T('출하 시작 → 고객사 창고 도착까지. 누르면 K1봇이 시스템 데이터로 바로 답합니다.', 'From shipment start to customer warehouse. Click to get an answer from system data.', 'Từ lúc xuất hàng đến kho khách hàng. Bấm để nhận câu trả lời từ dữ liệu.'))}</div>${body}`);
   }
-  function ask(id) {
+  function ask(id, voice) {
     const inp = document.getElementById(id || 'ag-q'); if (!inp) return;
     const raw = inp.value.trim(); if (!raw) { openPop(); return; }
     const r = answer(raw);
     const html = r ? render(r)
       : `<div class="ag-ans"><div class="ag-ai">${ico(56)}</div><div class="ag-bd"><div class="ag-h">${E(T('모르겠습니다.', "I don't know.", 'Tôi không biết.'))}</div><div>${E(T('이해하지 못한 질문입니다. 추측하지 않고 시스템 데이터로 확인되는 것만 답합니다. 예시 질문:', "I couldn't understand that, and I don't guess. I only answer what the system data shows. Examples:", 'Tôi không hiểu câu hỏi và không đoán. Chỉ trả lời những gì dữ liệu hệ thống cho thấy. Ví dụ:'))}</div><div class="ag-ex">${chips()}</div><div class="ag-src">${E(T('※ 이 질문은 [질문 관리]의 미답 기록에 남았습니다. 자주 쓰는 질문이면 [질문 등록]으로 추가할 수 있습니다.', '※ This question was saved to the unanswered log in [Manage]. You can add it with [Register question].', '※ Câu hỏi đã lưu vào nhật ký chưa trả lời ở [Quản lý]. Có thể thêm bằng [Đăng ký câu hỏi].'))}</div></div></div>`;
-    put(html, raw);
+    const sp = window.AGV ? (r ? AGV.speechOf(r) : T('모르겠습니다. 이해하지 못한 질문입니다. 추측하지 않고 시스템 데이터로 확인되는 것만 답합니다.', "I don't know. I could not understand that question.", 'Tôi không biết. Tôi không hiểu câu hỏi này.')) : '';
+    put(html, raw, sp);
+    if (window.AGV && sp && (voice || AGV.isAuto())) AGV.speak(sp);
     if (id === 'ag-pq') inp.value = '';
     if (!r) { logMiss(raw); refresh(); }
   }
@@ -292,8 +297,8 @@
   function refresh() { const w = document.getElementById('ag-wrap'), i = document.getElementById('ag-q'), a = document.getElementById('ag-a'); if (!w || !i) return; const v = i.value; w.innerHTML = bar(); document.getElementById('ag-q').value = v; }
   function bar() {
     return `<div class="ag-bar"><span class="ag-ic" title="${E(T('K1봇 — 외부 연결 없이 시스템 데이터로만 답합니다(키워드 모드)', 'K1Bot — answers from system data only, no external link (keyword mode)', 'K1Bot — chỉ trả lời từ dữ liệu hệ thống, không kết nối ngoài (chế độ từ khóa)'))}">${ico(40)}</span><b class="ag-nm">K1봇</b><input id="ag-q" placeholder="${E(T('무엇이든 물어보세요 — 예: 지연 오더 · 삼성 도착 현황 · 재고 부족 제품 · ORD-…', 'Ask anything — e.g. late orders · Samsung arrival status · stock shortage · ORD-…', 'Hỏi bất kỳ điều gì — vd: đơn trễ · tình trạng giao Samsung · thiếu tồn kho · ORD-…'))}" onkeydown="if(event.key==='Enter')AG.ask()">` +
-      `<button type="button" class="btn btn-primary" onclick="AG.ask()">${E(T('질문', 'Ask', 'Hỏi'))}</button></div>` +
+      `${window.AGV && AGV.SR ? `<button type="button" class="btn btn-ghost agv-mic" onclick="AG.micMain()" title="${E(T('음성으로 질문', 'Ask by voice', 'Hỏi bằng giọng nói'))}">🎤</button>` : ''}<button type="button" class="btn btn-primary" onclick="AG.ask()">${E(T('질문', 'Ask', 'Hỏi'))}</button></div>` +
       `<div class="ag-chips">${chips()}<span class="ag-tools"><button type="button" class="btn btn-ghost" onclick="AG.list50()">📋 ${E(T('경영 질문 50', 'Executive Q 50', '50 câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.reg()">➕ ${E(T('질문 등록', 'Register question', 'Đăng ký câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.manage()">🛠 ${E(T('질문 관리', 'Manage', 'Quản lý'))}${MISS().length ? ` <b class="ag-miss">${MISS().length}</b>` : ''}</button></span></div>`;
   }
-  window.AG = { askText, sel, openPop, closePop, clearLog, put, askQ, list50, reg, manage, delQ, regMiss, delMiss, clearMiss, refresh, setList: L => { LIST = L; }, btn, run, ask, ex, bar, answer, plan };
+  window.AG = { readSel, micMain, askText, sel, openPop, closePop, clearLog, put, askQ, list50, reg, manage, delQ, regMiss, delMiss, clearMiss, refresh, setList: L => { LIST = L; }, btn, run, ask, ex, bar, answer, plan };
 })();
