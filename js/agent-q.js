@@ -38,7 +38,7 @@
   // ═══ A. 출하 준비 (접수·재고·Packing) ═══
   Q(0, '기준일 출하 목표 대비 실적은?', 'Shipments vs target on the anchor day?', 'Xuất hàng so với mục tiêu ngày chuẩn?', [['출하/ship/xuất', '목표/target/mục tiêu'], ['오늘/기준일/today/hôm nay', '출하/ship/xuất']], () => {
     const d = A(), L = O().filter(o => o.date === d), sh = L.filter(o => firstOut(o));
-    return R(`${d} ${T('출하 실적', 'shipped', 'đã xuất')} ${sh.length} / ${T('목표', 'target', 'mục tiêu')} ${L.length}`, kv([T('달성률', 'Achievement', 'Đạt'), L.length ? PC(sh.length, L.length) : '-']) + ol(L.filter(o => !firstOut(o)), oRow),
+    return R(`${d} ${T('출하 실적', 'shipped', 'đã xuất')} ${sh.length} / ${T('목표', 'target', 'mục tiêu')} ${L.length}`, kv([T('달성률', 'Achievement', 'Đạt'), L.length ? PC(sh.length, L.length) : '-']) + (L.some(o => !firstOut(o)) ? ol(L.filter(o => !firstOut(o)), oRow) : ''),
       { tone: L.length ? (sh.length >= L.length ? 'g' : sh.length / L.length >= 0.8 ? 'y' : 'r') : 'n', basis: T('달성률 100% 이상 녹 · 80~100% 황 · 80% 미만 적 (임시 적용, 변경 가능)', 'Achievement ≥100% green · 80–100% amber · <80% red (provisional)', 'Đạt ≥100% xanh · 80–100% vàng · <80% đỏ (tạm thời)'), act: T('미출하 오더는 Packing·배차 단계에서 막힌 곳부터 확인하세요.', 'Check where unshipped orders are stuck (packing/dispatch).', 'Kiểm tra đơn chưa xuất đang kẹt ở đóng gói/điều xe.'), go: ['ops.html', T('운영관제', 'Operations', 'Điều hành')] });
   });
   Q(0, '출하 대기(Packing 전) 오더와 가장 오래된 건은?', 'Orders waiting to be packed, and the oldest?', 'Đơn chờ đóng gói và đơn lâu nhất?', [['대기/waiting/chờ', '패킹/packing/đóng gói'], ['오래된/oldest/lâu nhất', '오더/order/đơn']], () => {
