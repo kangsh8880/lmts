@@ -221,5 +221,9 @@ body.dash .sync-bar{position:fixed;top:14px;right:170px;font-size:14.5px;margin:
 .ag-chip{padding:3px 10px;font-size:13px}.ag-cq{border-color:#374151 !important}
 .ag-tools{margin-left:auto;display:flex;gap:6px}
 .ag-miss{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#fde2e2;color:#b91c1c;font-size:12px;text-align:center}
-.ag-spk{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block}
-.ag-ic .ag-spk{width:26px;height:26px;vertical-align:middle}
+
+/* K1봇 */
+.ag-ic{display:inline-flex;align-items:center;min-width:44px;justify-content:center}.ag-nm{font-size:15px;color:#14284A;white-space:nowrap}
+.ag-ans{display:flex;gap:12px;align-items:flex-start}.ag-ai{flex:0 0 60px;display:flex;justify-content:center;padding-top:2px}.ag-bd{flex:1;min-width:0}
+.ag-hd{display:flex;align-items:center;gap:6px}
+@media (max-width:900px){.ag-ai{flex-basis:44px}.ag-ai .k1{--s:44px !important}.ag-nm{display:none}}

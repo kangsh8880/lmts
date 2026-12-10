@@ -1,0 +1,33 @@
+/* K1봇 AI 아이콘 표준 (공용). 몸=중립 회색 고정, 상태는 전등·띠 색·띠 선·공전 점 네 부위로만 표현.
+   사용: K1Bot.icon(크기px,{lamp:'g|y|r|o', ring:'g|y|r|n', line:'solid|dash', busy:true|false}) */
+.k1{position:relative;display:inline-block;width:var(--s);height:var(--s);flex:0 0 auto;vertical-align:middle;margin:-5px 0;
+ --lc:#7FD1A8;--lc2:#3FA77A;--rc:#C9CED6}
+.k1 i,.k1 b,.k1 span{position:absolute;display:block}
+.k1 .fl{inset:4% 0 -4% 0;animation:k1flt 2.4s ease-in-out infinite}
+.k1 .sh{left:22%;right:22%;bottom:-2%;height:8%;border-radius:50%;background:radial-gradient(rgba(60,50,90,.45),rgba(60,50,90,0) 70%);animation:k1shd 2.4s ease-in-out infinite}
+.k1 .ant{left:50%;top:13%;height:16%;width:max(2px,calc(var(--s)*.03));margin-left:calc(var(--s)*-.015);background:linear-gradient(90deg,#9AA1AD,#E4E8F0,#9AA1AD);z-index:1}
+.k1 .ball{left:50%;top:9%;width:11%;height:11%;margin-left:-5.5%;border-radius:50%;z-index:6;background:radial-gradient(circle at 35% 30%,#fff,var(--lc) 55%,var(--lc2));box-shadow:0 0 calc(var(--s)*.09) var(--lc);animation:k1abl 1.2s ease-in-out infinite}
+.k1 .head{left:22%;right:22%;top:26%;height:46%;border-radius:50%;z-index:2;background:radial-gradient(circle at 32% 24%,#fff 0,#F5F6F9 24%,#CED2DC 66%,#A9AFBF 100%);box-shadow:inset calc(var(--s)*-.04) calc(var(--s)*-.06) calc(var(--s)*.08) rgba(60,65,90,.35),inset calc(var(--s)*.03) calc(var(--s)*.03) calc(var(--s)*.05) rgba(255,255,255,.9),0 calc(var(--s)*.05) calc(var(--s)*.07) rgba(40,45,70,.3)}
+.k1 .eye{top:41%;width:11%;height:13%;z-index:3;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 18%,#6F9BE0 19%,#1F4E9E 70%,#16346B);animation:k1bl 3.6s infinite;box-shadow:inset 0 calc(var(--s)*-.02) calc(var(--s)*.03) rgba(0,0,0,.35)}
+.k1 .e1{left:35%}.k1 .e2{right:35%}
+.k1 .ring{left:3%;right:3%;top:34%;height:32%;border-radius:50%;border:max(1.5px,calc(var(--s)*.03)) solid var(--rc);transform:rotate(-14deg)}
+.k1 .ring.f{border-color:transparent transparent var(--rc) transparent;z-index:4}
+.k1.ds .ring,.k1.ds .ring.f{border-style:dashed}
+.k1 .orb{left:3%;right:3%;top:34%;height:32%;transform:rotate(-14deg);animation:k1zsw 3s steps(1) infinite}
+.k1 .ox{position:absolute;left:50%;top:50%;width:0;height:0;animation:k1ox 1.5s cubic-bezier(.37,0,.63,1) infinite alternate}
+.k1 .oy{position:absolute;left:0;top:0;width:0;height:0;animation:k1oy 1.5s cubic-bezier(.37,0,.63,1) infinite alternate;animation-delay:-.75s}
+.k1 .oy::after{content:"";position:absolute;width:calc(var(--s)*.15);height:calc(var(--s)*.15);left:calc(var(--s)*-.075);top:calc(var(--s)*-.075);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#F6B8D8 60%,#D88AB5);box-shadow:0 0 6px #F6B8D8}
+.k1:not(.busy) .orb{display:none}
+/* 전등(연결 상태) */
+.k1.lg{--lc:#7FD1A8;--lc2:#3FA77A}.k1.ly{--lc:#F6D36B;--lc2:#D9A92A}.k1.lr{--lc:#F29A9A;--lc2:#D05A5A}.k1.lo{--lc:#CDD1DA;--lc2:#9AA0AC}
+.k1.ly .ball{animation-duration:2.4s}.k1.lr .ball{animation-duration:.5s}.k1.lo .ball{animation:none;box-shadow:none}
+/* 띠(답변 결과 상태) */
+.k1.rg{--rc:#7FD1A8}.k1.ry{--rc:#F6D36B}.k1.rr{--rc:#F29A9A}.k1.rn{--rc:#C9CED6}
+@keyframes k1flt{0%,100%{transform:translateY(3%)}50%{transform:translateY(-4%)}}
+@keyframes k1shd{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(.72);opacity:.5}}
+@keyframes k1abl{50%{filter:brightness(1.25);transform:scale(1.2)}}
+@keyframes k1bl{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes k1ox{from{transform:translateX(calc(var(--s)*-.47))}to{transform:translateX(calc(var(--s)*.47))}}
+@keyframes k1oy{from{transform:translateY(calc(var(--s)*-.16))}to{transform:translateY(calc(var(--s)*.16))}}
+@keyframes k1zsw{0%,49.9%{z-index:5}50%,100%{z-index:1}}
+@media (prefers-reduced-motion:reduce){.k1 *{animation:none!important}}
