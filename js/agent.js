@@ -155,13 +155,13 @@
       document.body.appendChild(w);
       try { const g = JSON.parse(localStorage.getItem('lmts_agpop') || 'null'); if (g && innerWidth > 900) { w.style.left = Math.max(0, Math.min(g.x, innerWidth - 120)) + 'px'; w.style.top = Math.max(0, Math.min(g.y, innerHeight - 60)) + 'px'; w.style.right = 'auto'; if (g.w) { w.style.width = g.w + 'px'; w.style.height = g.h + 'px'; } } } catch (e) { }
       const hd = w.querySelector('#ag-pop-hd'); let d = null;
-      hd.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const r = w.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; hd.setPointerCapture(e.pointerId); });
+      hd.addEventListener('pointerdown', e => { if (innerWidth <= 900 || e.target.closest('button')) return; const r = w.getBoundingClientRect(); d = { dx: e.clientX - r.left, dy: e.clientY - r.top }; hd.setPointerCapture(e.pointerId); });
       hd.addEventListener('pointermove', e => { if (!d) return; w.style.left = Math.max(0, Math.min(e.clientX - d.dx, innerWidth - 80)) + 'px'; w.style.top = Math.max(0, Math.min(e.clientY - d.dy, innerHeight - 40)) + 'px'; w.style.right = 'auto'; });
       const save = () => { try { const r = w.getBoundingClientRect(); localStorage.setItem('lmts_agpop', JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height })); } catch (e) { } };
       hd.addEventListener('pointerup', () => { if (d) { d = null; save(); } }); w.addEventListener('mouseup', save);
       paint();
     }
-    w.style.display = 'flex'; return w;
+    w.style.display = 'flex'; document.body.classList.add('ag-open'); return w;
   }
   function paint() {
     const l = document.getElementById('ag-pl'), a = document.getElementById('ag-a'); if (!l || !a) return;
@@ -179,7 +179,7 @@
   function micMain() { openPop(); if (window.AGV) AGV.micAsk(); }
   function sel(i) { SEL = i; paint(); }
   function openPop() { pop(); const q = document.getElementById('ag-pq'); if (q) q.focus(); }
-  function closePop() { const w = document.getElementById('ag-pop'); if (w) w.style.display = 'none'; }
+  function closePop() { const w = document.getElementById('ag-pop'); if (w) w.style.display = 'none'; document.body.classList.remove('ag-open'); }
   function clearLog() { LOG = []; SEL = 0; paint(); }
   function askQ(id) { const r = AQ.run(id), inp = document.getElementById('ag-q'); const m = document.getElementById('aq50-modal'); if (m) m.remove(); if (!r) return; if (inp) inp.value = AQ.text(r.q); const sp = window.AGV ? AGV.speechOf(r) : ''; put(render(r), AQ.text(r.q), sp); if (window.AGV && sp && AGV.isAuto()) AGV.speak(sp); }
   function list50() {
