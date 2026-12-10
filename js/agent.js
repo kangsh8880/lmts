@@ -98,6 +98,8 @@
         (f && f.eta ? `<li>${E(T('예상 도착', 'ETA', 'Dự kiến đến'))}: ${E(f.eta)}${f.delta > 0 ? ` (${E(T('표준 대비', 'vs standard', 'so với chuẩn'))} +${E(DC.fmtDur(f.delta))})` : ''}</li>` : '') +
         (li && li.cnt && li.late ? `<li style="color:#b91c1c">${E(T('지연 오더입니다', 'This order is late', 'Đơn này bị trễ'))}</li>` : '') + `</ul>` + link('map.html?order=' + encodeURIComponent(o.no), '🗺️ ' + T('위치추적에서 보기', 'View on map', 'Xem trên bản đồ')) };
     }
+    // 1-2) 경영 질문 50선
+    if (window.AQ && !byNo) { const m = AQ.match(raw); if (m) return AQ.run(m.it.id); }
     // 2) 고객명 (+ 도착/지연 등)
     const cu = [...new Set(O.map(o => o.customer).filter(Boolean))].find(c => q.includes(String(c).toLowerCase()) || String(c).toLowerCase().split(/[\s()]/).filter(w => w.length >= 2).some(w => q.includes(w)));
     if (cu) {
@@ -125,11 +127,31 @@
     return null;
   }
 
+  const TONE = { g: '녹', y: '황', r: '적', n: '회색' };
+  function render(r) {
+    const ring = r.tone && r.tone !== 'n' ? r.tone : 'n', dash = r.hyp ? '' : '';
+    const sec = (ic, t, x) => `<div class="ag-sec"><span class="ag-sic">${ic}</span><div><b>${E(t)}</b> ${x}</div></div>`;
+    let h = `<div class="ag-ans"><div class="ag-ai">${ico(56, { ring })}</div><div class="ag-bd">` +
+      (r.q ? `<div class="ag-qt">Q${r.q.id}. ${E(window.AQ.text(r.q))}</div>` : '') +
+      `<div class="ag-h">${E(r.h)}</div>` +
+      (r.basis ? `<div class="ag-basis">${E(T('판정 근거', 'Basis', 'Căn cứ'))}: ${E(r.basis)}</div>` : '') +
+      `<div>${r.b}</div>`;
+    if (r.hyp) h += `<div class="ag-sec"><span class="ag-sic">${ico(30, { ring: 'n', line: 'dash' })}</span><div><b>${E(T('원인 후보(가설)', 'Possible causes (hypothesis)', 'Nguyên nhân có thể (giả thuyết)'))}</b> ${E(r.hyp)}</div></div>`;
+    if (r.act) h += `<div class="ag-sec"><span class="ag-sic">➡️</span><div><b>${E(T('권장 조치', 'Recommended action', 'Hành động đề xuất'))}</b> ${E(r.act)}</div></div>`;
+    if (r.lim) h += `<div class="ag-sec"><span class="ag-sic">ℹ️</span><div><b>${E(T('한계', 'Limits', 'Giới hạn'))}</b> ${E(r.lim)}</div></div>`;
+    if (r.go) h += `<div style="margin-top:6px"><a href="${r.go[0]}">▶ ${E(r.go[1])}</a></div>`;
+    return h + `<div class="ag-src">${E(T('※ 시스템에 저장된 데이터의 계산값입니다. 실행이 필요하면 아래 조치 목록의 [추천 조치 실행]에서 승인하세요.', '※ Values computed from data stored in this system. To act, approve in the action list below.', '※ Giá trị tính từ dữ liệu trong hệ thống. Cần xử lý, hãy phê duyệt ở danh sách bên dưới.'))}<br>${E(T('K1봇 표시: 전등 황색 = 외부 연결 없이 키워드 모드 · 띠 실선 = 사실(계산값) · 띠 녹/황/적 = 확정된 판정 기준 결과 · 띠 회색 = 판정 기준 없음', 'K1Bot: amber lamp = keyword mode · solid band = fact · green/amber/red band = result by agreed criteria · grey band = no criteria', 'K1Bot: đèn vàng = chế độ từ khóa · vòng liền = sự thật · xanh/vàng/đỏ = theo tiêu chí đã chốt · xám = chưa có tiêu chí'))}</div></div></div>`;
+  }
+  function askQ(id) { const r = AQ.run(id), inp = document.getElementById('ag-q'), out = document.getElementById('ag-a'); const m = document.getElementById('aq50-modal'); if (m) m.remove(); if (!r || !out) return; if (inp) inp.value = AQ.text(r.q); out.innerHTML = render(r); out.scrollIntoView({ block: 'nearest' }); }
+  function list50() {
+    let body = ''; AQ.groups.forEach((g, gi) => { const L = AQ.items.filter(x => x.g === gi); body += `<div class="ag-g50"><b>${E(g[0])}</b> (${L.length})</div>` + L.map(x => `<button type="button" class="ag-q50" onclick="AG.askQ(${x.id})"><span>Q${x.id}</span> ${E(AQ.text(x))}</button>`).join(''); });
+    mdl('aq50-modal', `<div class="modal-title">📋 ${E(T('경영자 질문 50', 'Executive questions (50)', '50 câu hỏi quản trị'))} <button class="btn btn-ghost" style="float:right" onclick="document.getElementById('aq50-modal').remove()">✕</button></div><div class="ag-src" style="margin-bottom:8px">${E(T('출하 시작 → 고객사 창고 도착까지. 누르면 K1봇이 시스템 데이터로 바로 답합니다.', 'From shipment start to customer warehouse. Click to get an answer from system data.', 'Từ lúc xuất hàng đến kho khách hàng. Bấm để nhận câu trả lời từ dữ liệu.'))}</div>${body}`);
+  }
   function ask() {
     const inp = document.getElementById('ag-q'), out = document.getElementById('ag-a'); if (!inp || !out) return;
     const r = answer(inp.value);
     if (!inp.value.trim()) { out.innerHTML = ''; return; }
-    out.innerHTML = r ? `<div class="ag-ans"><div class="ag-ai">${ico(56)}</div><div class="ag-bd"><div class="ag-h">${E(r.h)}</div><div>${r.b}</div><div class="ag-src">${E(T('※ 시스템에 저장된 데이터의 계산값입니다. 실행이 필요하면 아래 조치 목록의 [추천 조치 실행]에서 승인하세요.', '※ Values computed from data stored in this system. To act, approve in the action list below.', '※ Giá trị tính từ dữ liệu trong hệ thống. Cần xử lý, hãy phê duyệt ở danh sách bên dưới.'))}<br>${E(T('K1봇 표시: 전등 황색 = 외부 연결 없이 키워드 모드 · 띠 실선 = 사실(계산값) · 띠 회색 = 판정 기준 없음', 'K1Bot: amber lamp = keyword mode, no external link · solid band = fact (computed) · grey band = no criteria', 'K1Bot: đèn vàng = chế độ từ khóa, không kết nối ngoài · vòng liền = sự thật (tính toán) · vòng xám = chưa có tiêu chí'))}</div></div></div>`
+    out.innerHTML = r ? render(r)
       : `<div class="ag-ans"><div class="ag-ai">${ico(56)}</div><div class="ag-bd"><div class="ag-h">${E(T('모르겠습니다.', "I don't know.", 'Tôi không biết.'))}</div><div>${E(T('이해하지 못한 질문입니다. 추측하지 않고 시스템 데이터로 확인되는 것만 답합니다. 예시 질문:', "I couldn't understand that, and I don't guess. I only answer what the system data shows. Examples:", 'Tôi không hiểu câu hỏi và không đoán. Chỉ trả lời những gì dữ liệu hệ thống cho thấy. Ví dụ:'))}</div><div class="ag-ex">${chips()}</div><div class="ag-src">${E(T('※ 이 질문은 [질문 관리]의 미답 기록에 남았습니다. 자주 쓰는 질문이면 [질문 등록]으로 추가할 수 있습니다.', '※ This question was saved to the unanswered log in [Manage]. You can add it with [Register question].', '※ Câu hỏi đã lưu vào nhật ký chưa trả lời ở [Quản lý]. Có thể thêm bằng [Đăng ký câu hỏi].'))}</div></div></div>`;
     if (!r) { logMiss(inp.value); refresh(); }
   }
@@ -232,7 +254,7 @@
   function bar() {
     return `<div class="ag-bar"><span class="ag-ic" title="${E(T('K1봇 — 외부 연결 없이 시스템 데이터로만 답합니다(키워드 모드)', 'K1Bot — answers from system data only, no external link (keyword mode)', 'K1Bot — chỉ trả lời từ dữ liệu hệ thống, không kết nối ngoài (chế độ từ khóa)'))}">${ico(40)}</span><b class="ag-nm">K1봇</b><input id="ag-q" placeholder="${E(T('무엇이든 물어보세요 — 예: 지연 오더 · 삼성 도착 현황 · 재고 부족 제품 · ORD-…', 'Ask anything — e.g. late orders · Samsung arrival status · stock shortage · ORD-…', 'Hỏi bất kỳ điều gì — vd: đơn trễ · tình trạng giao Samsung · thiếu tồn kho · ORD-…'))}" onkeydown="if(event.key==='Enter')AG.ask()">` +
       `<button type="button" class="btn btn-primary" onclick="AG.ask()">${E(T('질문', 'Ask', 'Hỏi'))}</button></div>` +
-      `<div class="ag-chips">${chips()}<span class="ag-tools"><button type="button" class="btn btn-ghost" onclick="AG.reg()">➕ ${E(T('질문 등록', 'Register question', 'Đăng ký câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.manage()">🛠 ${E(T('질문 관리', 'Manage', 'Quản lý'))}${MISS().length ? ` <b class="ag-miss">${MISS().length}</b>` : ''}</button></span></div><div id="ag-a"></div>`;
+      `<div class="ag-chips">${chips()}<span class="ag-tools"><button type="button" class="btn btn-ghost" onclick="AG.list50()">📋 ${E(T('경영 질문 50', 'Executive Q 50', '50 câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.reg()">➕ ${E(T('질문 등록', 'Register question', 'Đăng ký câu hỏi'))}</button><button type="button" class="btn btn-ghost" onclick="AG.manage()">🛠 ${E(T('질문 관리', 'Manage', 'Quản lý'))}${MISS().length ? ` <b class="ag-miss">${MISS().length}</b>` : ''}</button></span></div><div id="ag-a"></div>`;
   }
-  window.AG = { reg, manage, delQ, regMiss, delMiss, clearMiss, refresh, setList: L => { LIST = L; }, btn, run, ask, ex, bar, answer, plan };
+  window.AG = { askQ, list50, reg, manage, delQ, regMiss, delMiss, clearMiss, refresh, setList: L => { LIST = L; }, btn, run, ask, ex, bar, answer, plan };
 })();
