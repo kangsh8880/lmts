@@ -153,7 +153,7 @@ function rcRender(){
   el('rc-stock-body').innerHTML = S.products().map(p=>{
     const c=stockCalc(p.code), nd=need[p.name]||0, av=c.left-nd;
     const avCell = !c.tracked ? '<span style="color:#6B7280">제한없음</span>' : av<0 ? `<b style="color:#C0392B">${av} (부족)</b>` : `<b>${av}</b>`;
-    return `<tr><td>${p.code}</td><td>${p.name}</td><td>${c.base}</td><td>${c.inn}</td><td>${c.out}</td><td><b>${c.tracked?c.left:'-'}</b></td><td>${nd}</td><td>${avCell}</td></tr>`;
+    return `<tr><td>${p.code}</td><td>${p.name}</td><td><span class="rc-base">${c.base}</span> <button class="btn btn-ghost btn-xs" onclick="rcEditBase('${p.code}')">수정</button></td><td>${c.inn}</td><td>${c.out}</td><td><b>${c.tracked?c.left:'-'}</b></td><td>${nd}</td><td>${avCell}</td></tr>`;
   }).join('') || '<tr><td colspan="8" class="empty">기준정보 > 제품에 Box를 먼저 등록하세요</td></tr>';
   const R=S.receipts();
   el('rc-body').innerHTML = R.map((r,i)=>({r,i})).reverse().map(({r,i})=>{
@@ -281,4 +281,15 @@ function toggleFlow(force){
   try{ localStorage.setItem('lmts_pk_flow_open', open?'1':'0'); }catch(e){}
 }
 (function(){ var o=false; try{ o = localStorage.getItem('lmts_pk_flow_open')==='1'; }catch(e){} toggleFlow(o); })();
+
+// 기초재고(최초 보유 수량) 입력·수정 — 제품 기준정보가 아닌 창고 재고현황에서 관리
+function rcEditBase(code){
+  const arr=S.products(), i=arr.findIndex(x=>x.code===code); if(i<0) return;
+  const cur=parseInt(arr[i].qty)||0;
+  const r=prompt(`[${arr[i].code} · ${arr[i].name}] 기초재고(최초 보유 수량)를 입력하세요.\n현재고 = 기초재고 + 창고입고 − 출하Packing`, String(cur));
+  if(r===null) return;
+  const n=parseInt(r,10); if(isNaN(n)||n<0) return alert('0 이상의 숫자를 입력하세요');
+  arr[i].qty=n; S.set('products',arr);
+  if (typeof rcRender==='function') rcRender();
+}
 

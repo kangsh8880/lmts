@@ -14,7 +14,7 @@ function showMaster(tab, btn) {
 // ─── 등록 / 수정(공통) ─────────────────────────────────────────
 const MST = {
   customer:{arr:'customers', ids:['c-code','c-name','c-manager','c-phone','c-addr','c-confirm'], keys:['code','name','manager','phone','addr','confirm'], btn:'saveCustomer()', req:['c-code','c-name'], msg:'코드와 고객사명 필수'},
-  product: {arr:'products',  ids:['p-code','p-name','p-box','p-qty','p-weight'], keys:['code','name','box','qty','weight'], btn:'saveProduct()', req:['p-code','p-name'], msg:'Box No와 제품명 필수'},
+  product: {arr:'products',  ids:['p-code','p-name','p-box','p-weight'], keys:['code','name','box','weight'], btn:'saveProduct()', req:['p-code','p-name'], msg:'Box No와 제품명 필수'},
   vehicle: {arr:'vehicles',  ids:['v-no','v-type','v-cap','v-driver','v-dphone'], keys:['no','type','cap','driver','dphone'], btn:'saveVehicle()', req:['v-no','v-driver'], msg:'차량번호와 기사명 필수'},
   hub:     {arr:'hubs',      ids:['h-code','h-name','h-type','h-addr','h-mgr','h-lat','h-lng'], keys:['code','name','type','addr','mgr','lat','lng'], btn:'saveHub()', req:['h-code','h-name'], msg:'거점코드와 거점명 필수'}
 };
@@ -93,11 +93,9 @@ function renderMasterTable(tab) {
   if (tab==='customer') el('customer-table-body').innerHTML = S.customers().map((c,i)=>
     `<tr><td>${c.code}</td><td>${c.name}</td><td>${c.manager||'-'}</td><td>${c.phone||'-'}</td><td>${c.addr||'-'}</td><td>${c.confirm}</td>
     <td><button class="btn btn-ghost btn-xs" onclick="editMaster('customer',${i})">수정</button> <button class="btn btn-danger btn-xs" onclick="delItem('customers',${i})">삭제</button></td></tr>`).join('') || empty(7);
-  if (tab==='product') el('product-table-body').innerHTML = S.products().map((p,i)=>{
-    const c = stockCalc(p.code), low = c.tracked && c.left===0;
-    const leftCell = !c.tracked ? '<span style="color:#6B7280">제한없음</span>' : low ? `<b style="color:#C0392B">${c.left} (소진)</b>` : `<b>${c.left}</b>`;
-    return `<tr><td>${p.code}</td><td>${p.name}</td><td>${p.box||'-'}</td><td>${p.qty||'-'}</td><td>${c.inn}</td><td>${c.out}</td><td>${leftCell}</td><td>${p.weight||'-'}kg</td>
-    <td><button class="btn btn-ghost btn-xs" onclick="editMaster('product',${i})">수정</button> <button class="btn btn-danger btn-xs" onclick="delItem('products',${i})">삭제</button></td></tr>`;}).join('') || empty(9);
+  if (tab==='product') el('product-table-body').innerHTML = S.products().map((p,i)=>
+    `<tr><td>${p.code}</td><td>${p.name}</td><td>${p.box||'-'}</td><td>${p.weight||'-'}kg</td>
+    <td><button class="btn btn-ghost btn-xs" onclick="editMaster('product',${i})">수정</button> <button class="btn btn-danger btn-xs" onclick="delItem('products',${i})">삭제</button></td></tr>`).join('') || empty(5);
   if (tab==='vehicle') el('vehicle-table-body').innerHTML = S.vehicles().map((vv,i)=>
     `<tr><td>${vv.no}</td><td>${vv.type||'-'}</td><td>${vv.cap||'-'}kg</td><td>${vv.driver}</td><td>${vv.dphone||'-'}</td>
     <td><span class="status s-ready">${vv.status}</span></td>
@@ -111,7 +109,7 @@ function renderMasterTable(tab) {
 
 // ─── 입력 즉시 기존 목록 검색 (중복 등록 방지) ─────────────────────
 // 입력칸에 글자·숫자를 넣으면 아래 목록이 그 값을 포함한 행만 남고, 같은 코드·이름이 이미 있으면 빨간 경고를 보인다. (수정 중에는 목록을 줄이지 않음)
-const MST_NUM = new Set(['p-qty','p-weight','v-cap','h-lat','h-lng']);      // 숫자 칸은 검색 조건에서 제외
+const MST_NUM = new Set(['p-weight','v-cap','h-lat','h-lng']);      // 숫자 칸은 검색 조건에서 제외
 const NORM = x => String(x == null ? '' : x).trim().toLowerCase().replace(/\s+/g, '');
 function mstHint(tab) {
   let h = document.getElementById('mst-hint-' + tab);
