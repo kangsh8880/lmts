@@ -177,14 +177,23 @@ function ordItems(o){ return (o.items && o.items.length) ? o.items : [{product:o
 function ordQty(o){ return ordItems(o).reduce((a,i)=>a+(+i.qty||0),0); }
 function ordText(o){ return ordItems(o).map(i=>`${i.product} ${i.qty}`).join(' / '); }
 
-// ── 자사물류창고 재고: 기초재고(기준정보 수량) + 입고 누계 − 출하Packing 누계 ──
+// ── 자사물류창고 재고: Box No 단위 관리 (Box No·중량은 입고 시 결정) ──
+//   Box 현재고 = 입고(기초재고 포함) 누계 − 출하Packing 누계. 제품 단위 재고는 같은 제품의 Box 합계.
+function boxes(){
+  const m={};
+  const get=(no,prod)=>m[no]||(m[no]={code:no,name:prod||'',weight:0,base:0,inn:0,out:0,last:''});
+  S.receipts().filter(r=>r.status!=='취소').forEach(r=>{ const b=get(r.boxNo,r.product); if(!b.name) b.name=r.product; b.inn+=(+r.qty||0); if(+r.weight) b.weight=+r.weight; if(String(r.time||'')>b.last) b.last=String(r.time||''); });
+  // 이전 방식으로 입력된 제품 기준정보의 기초재고(qty)는 Box No=제품코드 인 Box의 기초재고로 계속 인정
+  S.products().forEach(p=>{ const q=parseInt(p.qty)||0; if(q>0){ const b=get(p.code,p.name); b.base+=q; if(!b.weight&&+p.weight) b.weight=+p.weight; } });
+  S.packings().forEach(pk=>(pk.lines||[]).concat(pk.stockLines||[]).forEach(l=>{ if(m[l.boxNo]) m[l.boxNo].out+=(+l.qty||0); }));
+  return Object.keys(m).sort().map(k=>{ const b=m[k]; b.left=Math.max(0,b.base+b.inn-b.out); return b; });
+}
+function boxStock(no){ return boxes().find(b=>b.code===no) || null; }
+// 제품(제품코드) 단위 재고 = 같은 제품명의 Box 합계
 function stockCalc(code){
-  const p=S.products().find(x=>x.code===code); const base=parseInt(p&&p.qty)||0;
-  const rc=S.receipts().filter(r=>r.boxNo===code&&r.status!=='취소');
-  const inn=rc.reduce((a,r)=>a+(+r.qty||0),0);
-  const out=S.packings().reduce((a,pk)=>a+(pk.lines||[]).concat(pk.stockLines||[]).filter(l=>l.boxNo===code).reduce((s,l)=>s+(+l.qty||0),0),0);   // stockLines = 강제 Packing 처리 시 선택 입력한 재고 차감 내역(라벨·스캔 상자 수에는 영향 없음)
-  const tracked=base>0||rc.length>0;
-  return {base,inn,out,left:Math.max(0,base+inn-out),tracked};
+  const p=S.products().find(x=>x.code===code); const bs=p?boxes().filter(b=>b.name===p.name):[];
+  const base=bs.reduce((a,b)=>a+b.base,0), inn=bs.reduce((a,b)=>a+b.inn,0), out=bs.reduce((a,b)=>a+b.out,0), left=bs.reduce((a,b)=>a+b.left,0);
+  return {base,inn,out,left,tracked:bs.length>0,boxes:bs.length};
 }
 
 // 재고 부족: 아직 Packing 전(대기) 오더가 요구하는 수량 > 창고 현재고인 제품 (재고관리 대상만)

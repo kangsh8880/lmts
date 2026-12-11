@@ -4,12 +4,12 @@ let pkLines = [];   // 현재 오더에 담는 중인 내역 {boxNo, product, qt
 
 function boxInfo(code){   // '@제품명' = 기준정보에 Box가 없는 제품을 직접 담는 경우
   if (String(code).startsWith('@')) return {code:'미등록', name:String(code).slice(1)};
-  return S.products().find(x=>x.code===code) || {code, name:''};
+  return boxStock(code) || {code, name:''};   // Box No 단위
 }
 function stockOf(code){
   if (String(code).startsWith('@')) return {total:0, left:9e9, unlimited:true};            // 현재고 = 기초재고 + 창고입고 누계 − 출하Packing 누계
-  const c=stockCalc(code);
-  return {total:c.base+c.inn, left: c.tracked? c.left : 9e9, unlimited: !c.tracked};
+  const c=boxStock(code);
+  return c ? {total:c.base+c.inn, left:c.left, unlimited:false} : {total:0, left:0, unlimited:false};
 }
 function pkTaken(code){ const bn=String(code).startsWith('@')?'미등록':code; return pkLines.filter(l=>l.boxNo===bn).reduce((a,l)=>a+l.qty,0); }
 function pkNeed(o){
@@ -34,13 +34,13 @@ function pkRender(){
   const o=curOrder(); if(!o) return;
   const need=pkNeed(o);
   el('pk-need').innerHTML = need.map(n=>`<tr><td>${n.product}</td><td>${n.need}</td><td>${n.got}</td><td style="font-weight:700;color:${n.left?'#c0392b':'#1a4fa0'}">${n.left?n.left:'✔ 완료'}</td></tr>`).join('');
-  // 보관 Box 선택지: 남은 수량이 있는 제품의 Box만
-  const ps=S.products().filter(p=>need.some(n=>n.product===p.name && n.left>0));
+  // 보관 Box 선택지: 남은 수량이 있는 제품의 Box(Box No 단위)만
+  const bx=boxes().filter(b=>need.some(n=>n.product===b.name && n.left>0));
   const cur=v('pk-box');
-  const direct=need.filter(n=>n.left>0 && !S.products().some(p=>p.name===n.product));   // 기준정보에 Box 미등록 제품
-  el('pk-box').innerHTML = '<option value="">-- 보관 Box 선택 --</option>' + ps.map(p=>{
-    const st=stockOf(p.code), left=st.unlimited?'∞':st.left-pkTaken(p.code);
-    return `<option value="${p.code}" ${p.code===cur?'selected':''}>${p.code} · ${p.name} (창고 현재고 ${left}${st.unlimited?'':'/'+st.total})</option>`;
+  const direct=need.filter(n=>n.left>0 && !boxes().some(b=>b.name===n.product));   // 입고된 Box가 없는 제품(재고관리 대상 아님)
+  el('pk-box').innerHTML = '<option value="">-- 보관 Box 선택 --</option>' + bx.map(b=>{
+    const left=b.left-pkTaken(b.code);
+    return `<option value="${b.code}" ${b.code===cur?'selected':''}>${b.code} · ${b.name} (Box 현재고 ${left}/${b.base+b.inn})</option>`;
   }).join('') + direct.map(n=>`<option value="@${n.product}" ${('@'+n.product)===cur?'selected':''}>(Box 미등록) ${n.product} — 직접 담기</option>`).join('');
   pkBoxChange(true);
   el('pk-lines').innerHTML = pkLines.length ? pkLines.map((l,i)=>`<tr><td>${i+1}</td><td><b>${l.packNo}</b></td><td>${l.boxNo}</td><td>${l.product}</td><td>${l.qty}</td><td>${l.at}</td><td><a href="#" onclick="pkDel(${i});return false" style="color:#c0392b;text-decoration:none">✕</a></td></tr>`).join('') : '<tr><td colspan="7" class="empty">담은 내역 없음</td></tr>';
@@ -148,32 +148,42 @@ function rcRender(){
   if (!v('rc-time')) el('rc-time').value=nowLocal();
   if (!v('rc-src')) el('rc-src').value='UTI VINA 생산라인';
   const cur=v('rc-box');
-  fillSel('rc-box', S.products().map(p=>({v:p.code, l:`${p.code} · ${p.name}`}))); el('rc-box').value=cur;
-  const need=rcNeed();
+  const curP=v('rc-box');
+  fillSel('rc-box', S.products().map(p=>({v:p.code, l:`${p.code} · ${p.name}`}))); el('rc-box').value=curP;
+  const need=rcNeed(), BX=boxes();
+  // 제품별 요약(제품 단위 합계 + 오더 필요/가용)
   el('rc-stock-body').innerHTML = S.products().map(p=>{
     const c=stockCalc(p.code), nd=need[p.name]||0, av=c.left-nd;
     const avCell = !c.tracked ? '<span style="color:#6B7280">제한없음</span>' : av<0 ? `<b style="color:#C0392B">${av} (부족)</b>` : `<b>${av}</b>`;
-    return `<tr><td>${p.code}</td><td>${p.name}</td><td><span class="rc-base">${c.base}</span> <button class="btn btn-ghost btn-xs" onclick="rcEditBase('${p.code}')">수정</button></td><td>${c.inn}</td><td>${c.out}</td><td><b>${c.tracked?c.left:'-'}</b></td><td>${nd}</td><td>${avCell}</td></tr>`;
-  }).join('') || '<tr><td colspan="8" class="empty">기준정보 > 제품에 Box를 먼저 등록하세요</td></tr>';
+    return `<tr><td>${p.code}</td><td>${p.name}</td><td>${c.boxes}</td><td>${c.base+c.inn}</td><td>${c.out}</td><td><b>${c.tracked?c.left:'-'}</b></td><td>${nd}</td><td>${avCell}</td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="empty">기준정보 > 제품을 먼저 등록하세요</td></tr>';
+  // Box No 단위 재고
+  el('rc-box-body').innerHTML = BX.map(b=>{
+    const low=b.left===0;
+    return `<tr><td><b>${b.code}</b></td><td>${b.name}</td><td>${b.weight?b.weight+'kg':'-'}</td><td>${b.base+b.inn}</td><td>${b.out}</td><td>${low?`<b style="color:#C0392B">${b.left} (소진)</b>`:`<b>${b.left}</b>`}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="empty">입고된 Box가 없습니다 — [📥 창고입고 등록]에서 Box No를 입력해 입고하세요</td></tr>';
   const R=S.receipts();
   el('rc-body').innerHTML = R.map((r,i)=>({r,i})).reverse().map(({r,i})=>{
     const cancelled=r.status==='취소';
-    return `<tr style="${cancelled?'color:#9CA3AF;text-decoration:line-through':''}"><td>${r.no}</td><td>${r.time}</td><td>${r.srcType||'-'}</td><td>${r.src||'-'}</td><td>${r.product}</td><td><b>${r.qty}</b></td><td>${r.lot||'-'}</td><td>${r.loc||'-'}</td><td>${r.person||'-'}</td><td>${r.note||''}</td><td>${cancelled?'-':`<button class="btn btn-ghost btn-xs" onclick="rcLabel('${r.no}')">🏷 라벨</button>`}</td><td>${cancelled?'취소됨':`<button class="btn btn-danger btn-xs" onclick="rcCancel(${i})">취소</button>`}</td></tr>`;
-  }).join('') || '<tr><td colspan="12" class="empty">입고 내역 없음</td></tr>';
+    return `<tr style="${cancelled?'color:#9CA3AF;text-decoration:line-through':''}"><td>${r.no}</td><td>${r.time}</td><td>${r.srcType||'-'}</td><td>${r.src||'-'}</td><td><b>${r.boxNo||'-'}</b></td><td>${r.product}</td><td><b>${r.qty}</b></td><td>${r.weight?r.weight+'kg':'-'}</td><td>${r.lot||'-'}</td><td>${r.loc||'-'}</td><td>${r.person||'-'}</td><td>${r.note||''}</td><td>${cancelled?'-':`<button class="btn btn-ghost btn-xs" onclick="rcLabel('${r.no}')">🏷 라벨</button>`}</td><td>${cancelled?'취소됨':`<button class="btn btn-danger btn-xs" onclick="rcCancel(${i})">취소</button>`}</td></tr>`;
+  }).join('') || '<tr><td colspan="14" class="empty">입고 내역 없음</td></tr>';
 }
 function rcAdd(){
-  const code=v('rc-box'), qty=parseInt(v('rc-qty'))||0, time=(v('rc-time')||'').replace('T',' ');
+  const pcode=v('rc-box'), boxNo=v('rc-boxno').trim(), qty=parseInt(v('rc-qty'))||0, wt=parseFloat(v('rc-weight'))||0, time=(v('rc-time')||'').replace('T',' ');
   if(!time) return alert('입고 일시를 입력하세요');
-  if(!code) return alert('입고 제품(Box)을 선택하세요');
+  if(!pcode) return alert('입고 제품을 선택하세요');
+  if(!boxNo) return alert('Box No를 입력하세요');
   if(qty<1) return alert('입고 수량을 입력하세요');
   if(!v('rc-src').trim()) return alert('출처(공장·업체명)를 입력하세요');
-  const p=S.products().find(x=>x.code===code);
+  const p=S.products().find(x=>x.code===pcode); if(!p) return alert('제품을 선택하세요');
+  const ex=boxStock(boxNo);
+  if(ex && ex.name && ex.name!==p.name) return alert(`Box No ${boxNo}는 이미 다른 제품(${ex.name})으로 사용 중입니다.\n다른 Box No를 입력하세요.`);
   const arr=S.receipts(), no=nextReceiptNo();
-  arr.push({no, time, boxNo:code, product:p?p.name:'', qty, lot:v('rc-lot').trim(), srcType:v('rc-type'), src:v('rc-src').trim(), loc:v('rc-loc').trim(), person:v('rc-person').trim()||'창고담당', note:v('rc-note').trim(), status:'입고완료'});
+  arr.push({no, time, boxNo, product:p.name, qty, weight:wt||undefined, lot:v('rc-lot').trim(), srcType:v('rc-type'), src:v('rc-src').trim(), loc:v('rc-loc').trim(), person:v('rc-person').trim()||'창고담당', note:v('rc-note').trim(), status:'입고완료'});
   S.set('receipts', arr);
-  ['rc-qty','rc-lot','rc-note'].forEach(id=>el(id).value=''); el('rc-time').value='';
+  ['rc-qty','rc-lot','rc-note','rc-boxno','rc-weight'].forEach(id=>el(id).value=''); el('rc-time').value='';
   rcRender();
-  const c=stockCalc(code), m=el('rc-msg'); m.style.color='#1a4fa0'; m.innerHTML=`✅ [${no}] ${p?p.name:code} +${qty} 입고 — 현재고 ${c.left} <button type="button" class="btn btn-ghost btn-sm" onclick="rcLabel('${no}')">🏷 입고 라벨 인쇄</button>`;
+  const c=boxStock(boxNo), m=el('rc-msg'); m.style.color='#1a4fa0'; m.innerHTML=`✅ [${no}] ${boxNo} · ${p.name} +${qty} 입고 — Box 현재고 ${c?c.left:qty} <button type="button" class="btn btn-ghost btn-sm" onclick="rcLabel('${no}')">🏷 입고 라벨 인쇄</button>`;
   setTimeout(()=>{ if(el('rc-msg')) el('rc-msg').textContent=''; },30000);
 }
 function rcLabel(no){
@@ -182,7 +192,7 @@ function rcLabel(no){
 }
 function rcCancel(i){
   const arr=S.receipts(), r=arr[i]; if(!r||r.status==='취소') return;
-  const c=stockCalc(r.boxNo);
+  const c=boxStock(r.boxNo)||{left:0,out:0};
   if (c.left - r.qty < 0 && c.out>0) return alert(`⛔ 취소할 수 없습니다.\n\n이 입고분(${r.qty})을 취소하면 현재고가 음수가 됩니다. 이미 Packing으로 출고된 수량이 있습니다.`);
   if(!confirm(`[${r.no}] ${r.product} ${r.qty}개 입고를 취소할까요?\n취소하면 현재고에서 차감됩니다.`)) return;
   r.status='취소'; S.set('receipts', arr); rcRender();
@@ -230,10 +240,10 @@ function forcePackFill(){
   const o = S.orders().find(x => x.no === document.getElementById('fp-order').value); document.getElementById('fp-boxes').value = o ? (o.boxes || 1) : 1;
   const box = document.getElementById('fp-stock'); if (!box) return;
   const rows = o ? ordItems(o).map((i, k) => {
-    const ps = S.products().filter(p => p.name === i.product);
+    const ps = boxes().filter(b => b.name === i.product);
     if (!ps.length) return `<div style="padding:4px 0;color:#777">${i.product} ${i.qty}개 — 보관 Box 미등록 제품(재고관리 대상 아님)</div>`;
     return `<div style="display:flex;gap:6px;align-items:center;padding:4px 0;flex-wrap:wrap"><b style="min-width:110px">${i.product}</b><span>주문 ${i.qty}</span>
-      <select id="fps-box-${k}" style="min-width:150px">${ps.map(p => { const c = stockCalc(p.code); return `<option value="${p.code}">${p.code} (현재고 ${c.tracked ? c.left : '제한없음'})</option>`; }).join('')}</select>
+      <select id="fps-box-${k}" style="min-width:150px">${ps.map(b => `<option value="${b.code}">${b.code} (Box 현재고 ${b.left})</option>`).join('')}</select>
       <input id="fps-qty-${k}" data-prod="${i.product.replace(/"/g, '&quot;')}" type="number" min="0" placeholder="차감 수량" style="width:100px"><button type="button" class="btn btn-ghost btn-xs" onclick="document.getElementById('fps-qty-${k}').value=${+i.qty || 0}">주문수량 전체</button></div>`;
   }).join('') : '';
   box.innerHTML = rows || '<span style="color:#777">차감할 품목이 없습니다</span>';
@@ -251,9 +261,9 @@ function forcePackSave(){
   const stockLines = [], need = {};
   for (const inp of document.querySelectorAll('#fp-stock input[id^="fps-qty-"]')) {
     const q = parseInt(inp.value) || 0; if (q < 1) continue;
-    const code = document.getElementById(inp.id.replace('qty', 'box')).value, c = stockCalc(code);
+    const code = document.getElementById(inp.id.replace('qty', 'box')).value, c = boxStock(code) || {left:0};
     need[code] = (need[code] || 0) + q;
-    if (c.tracked && need[code] > c.left) return msg(`창고 현재고(${c.left})보다 많이 차감할 수 없습니다 (${code}). [📥 창고입고]에서 입고 등록 후 진행하세요`);
+    if (need[code] > c.left) return msg(`창고 현재고(${c.left})보다 많이 차감할 수 없습니다 (${code}). [📥 창고입고]에서 입고 등록 후 진행하세요`);
     stockLines.push({ boxNo: code, product: inp.dataset.prod, qty: q });
   }
   const stTxt = stockLines.length ? stockLines.map(l => `${l.boxNo}×${l.qty}`).join(', ') : '차감 없음';
@@ -281,15 +291,3 @@ function toggleFlow(force){
   try{ localStorage.setItem('lmts_pk_flow_open', open?'1':'0'); }catch(e){}
 }
 (function(){ var o=false; try{ o = localStorage.getItem('lmts_pk_flow_open')==='1'; }catch(e){} toggleFlow(o); })();
-
-// 기초재고(최초 보유 수량) 입력·수정 — 제품 기준정보가 아닌 창고 재고현황에서 관리
-function rcEditBase(code){
-  const arr=S.products(), i=arr.findIndex(x=>x.code===code); if(i<0) return;
-  const cur=parseInt(arr[i].qty)||0;
-  const r=prompt(`[${arr[i].code} · ${arr[i].name}] 기초재고(최초 보유 수량)를 입력하세요.\n현재고 = 기초재고 + 창고입고 − 출하Packing`, String(cur));
-  if(r===null) return;
-  const n=parseInt(r,10); if(isNaN(n)||n<0) return alert('0 이상의 숫자를 입력하세요');
-  arr[i].qty=n; S.set('products',arr);
-  if (typeof rcRender==='function') rcRender();
-}
-
