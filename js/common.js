@@ -188,6 +188,33 @@ function boxes(){
   S.packings().forEach(pk=>(pk.lines||[]).concat(pk.stockLines||[]).forEach(l=>{ if(m[l.boxNo]) m[l.boxNo].out+=(+l.qty||0); }));
   return Object.keys(m).sort().map(k=>{ const b=m[k]; b.left=Math.max(0,b.base+b.inn-b.out); return b; });
 }
+// ── 1회성 이관: 제품코드(P001 등)로 쓰이던 Box No를 실제 Box No(BX-0001 형식)로 정리 ──
+//   입고 내역·출하Packing 이력의 Box No를 새 번호로 바꾸고, 제품 기준정보의 기초재고(qty)·중량(weight)은 해당 Box의 "기초재고" 입고로 옮깁니다.
+function migrateBoxNo(){
+  const ps=S.products(); if(!ps.some(p=>!p.bxDone)) return 0;
+  const rcs=S.receipts(), pks=S.packings();
+  let seq=0; const used=new Set();
+  const note=x=>{ const m=/^BX-(\d+)$/.exec(String(x||'')); if(m){ used.add(String(x)); seq=Math.max(seq,parseInt(m[1],10)); } };
+  rcs.forEach(r=>note(r.boxNo)); pks.forEach(pk=>(pk.lines||[]).concat(pk.stockLines||[]).forEach(l=>note(l.boxNo)));
+  const times=rcs.map(r=>String(r.time||'')).filter(Boolean).sort(); const t0=times[0]||now();
+  let changed=0;
+  ps.forEach(p=>{
+    if(p.bxDone) return;
+    const used0 = rcs.some(r=>r.boxNo===p.code) || pks.some(pk=>(pk.lines||[]).concat(pk.stockLines||[]).some(l=>l.boxNo===p.code)) || (parseInt(p.qty)||0)>0 || +p.weight>0;
+    if(used0){
+      const no='BX-'+String(++seq).padStart(4,'0'); used.add(no);
+      rcs.forEach(r=>{ if(r.boxNo===p.code) r.boxNo=no; });
+      pks.forEach(pk=>(pk.lines||[]).concat(pk.stockLines||[]).forEach(l=>{ if(l.boxNo===p.code) l.boxNo=no; }));
+      const q=parseInt(p.qty)||0, w=+p.weight||0;
+      if(q>0) rcs.push({no:'RCV-BASE-'+no, time:t0, boxNo:no, product:p.name, qty:q, weight:w||undefined, lot:'', srcType:'기초재고', src:'기초재고 이관', loc:'', person:'시스템 이관', note:'제품 기준정보의 기초재고를 Box No로 이관', status:'입고완료'});
+      else if(w>0){ const r=rcs.find(x=>x.boxNo===no); if(r && !r.weight) r.weight=w; }
+      changed++;
+    }
+    delete p.qty; delete p.weight; p.bxDone=true;
+  });
+  S.set('products',ps); S.set('receipts',rcs); S.set('packings',pks);
+  return changed;
+}
 function boxStock(no){ return boxes().find(b=>b.code===no) || null; }
 // 제품(제품코드) 단위 재고 = 같은 제품명의 Box 합계
 function stockCalc(code){
@@ -671,6 +698,7 @@ function ensureDefaultHubs() {
 // ══════════════════════════════════════════════════════════════════
 async function lmtsInit() {
   await loadFromGitHub();
+  try { if (typeof GH !== 'undefined' && GH._synced) migrateBoxNo(); } catch(e) { console.warn('Box No 이관 실패', e); }
   if (typeof window.lmtsReady === 'function') {
     window.lmtsReady();
   } else {
