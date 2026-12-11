@@ -463,3 +463,14 @@ html[data-theme="dark"] .kpi-card[style*="E6A817"] .kpi-val{color:#F5C451 !impor
 html[data-theme="dark"] .kpi-card[style*="C0392B"] .kpi-val{color:#FF8A80 !important}
 html[data-theme="dark"] .fp-btn{background:#3A1F27;color:#FF8A80;border-color:#8A4A58}
 
+/* 입고 업무 5단계 안내: PC는 항상 표시, 휴대폰은 접기/펴기 */
+.fb-tg{display:none}
+@media (max-width:900px){
+  .fb-tg{display:flex;width:100%;align-items:center;justify-content:space-between;min-height:42px;padding:8px 12px;margin:0 0 8px;border:1.5px solid #9CA3AF;border-radius:10px;background:#F4F7FB;color:#111827;font-size:15px;font-weight:700;cursor:pointer}
+  .fb-tg .fb-tg-ic{font-size:13px;font-weight:500;color:#475569}
+  #pk-view-in .flow-bar:not(.fb-open){display:none !important}
+  #pk-view-in .flow-bar.fb-open{display:flex !important}
+}
+html[data-theme="dark"] .fb-tg{background:#252E3F;border-color:#64748B;color:#E2E8F0}
+html[data-theme="dark"] .fb-tg .fb-tg-ic{color:#A8B6CA}
+
