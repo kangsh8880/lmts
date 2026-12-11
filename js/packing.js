@@ -154,6 +154,49 @@ function pkFit(){
 }
 window.addEventListener('resize',pkFit);
 function rcNeed(){ return needByProduct(); }
+// ── 창고재고: 좌(제품별) ↔ 우(Box No별) 조회·연계 ──
+let STK_SEL='', STK_BOX='';
+const stkEsc=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+function stkReset(){ STK_SEL=''; STK_BOX=''; ['stk-q1','stk-q2'].forEach(i=>{const x=el(i); if(x) x.value='';}); ['stk-f1','stk-f2'].forEach(i=>{const x=el(i); if(x) x.value='';}); stkRender(); }
+function stkPick(name){ STK_BOX=''; STK_SEL = (STK_SEL===name) ? '' : name; stkRender(); }
+function stkPickBox(no,name){ if(STK_BOX===no && STK_SEL===name){ STK_BOX=''; STK_SEL=''; } else { STK_BOX=no; STK_SEL=name; } stkRender(); }
+function stkRender(){
+  if(!el('rc-stock-body')) return;
+  const need=rcNeed(), BX=boxes();
+  const q1=(v('stk-q1')||'').trim().toLowerCase(), f1=v('stk-f1'), q2=(v('stk-q2')||'').trim().toLowerCase(), f2=v('stk-f2');
+  // 좌: 제품별 요약
+  const rows=S.products().map(p=>{ const c=stockCalc(p.code), nd=need[p.name]||0; return {p,c,nd,av:c.left-nd}; })
+    .filter(r=>{
+      if(q1 && !(r.p.code.toLowerCase().includes(q1)||r.p.name.toLowerCase().includes(q1))) return false;
+      if(f1==='have') return r.c.left>0;
+      if(f1==='short') return r.c.tracked && r.av<=0;
+      if(f1==='need') return r.nd>0;
+      return true;
+    });
+  if(STK_SEL && !rows.some(r=>r.p.name===STK_SEL)){ STK_SEL=''; STK_BOX=''; }
+  el('rc-stock-body').innerHTML = rows.map(({p,c,nd,av})=>{
+    const avCell = !c.tracked ? '<span style="color:#6B7280">제한없음</span>' : av<0 ? `<b style="color:#C0392B">${av} (부족)</b>` : `<b>${av}</b>`;
+    return `<tr class="stk-row${STK_SEL===p.name?' stk-on':''}" data-n="${stkEsc(p.name)}" onclick="stkPick(this.dataset.n)"><td>${p.code}</td><td>${p.name}</td><td>${c.boxes}</td><td>${c.base+c.inn}</td><td>${c.out}</td><td><b>${c.tracked?c.left:'-'}</b></td><td>${nd}</td><td>${avCell}</td></tr>`;
+  }).join('') || '<tr><td colspan="8" class="empty">조건에 맞는 제품이 없습니다</td></tr>';
+  el('stk-n1').textContent = `${rows.length}건`;
+  // 우: Box No별 — 좌에서 조회된 제품 범위 + 선택 제품으로 연계
+  const names=new Set(rows.map(r=>r.p.name));
+  const bx=BX.filter(b=>{
+    if(!names.has(b.name)) return false;
+    if(STK_SEL && b.name!==STK_SEL) return false;
+    if(q2 && !(String(b.code).toLowerCase().includes(q2)||b.name.toLowerCase().includes(q2))) return false;
+    if(f2==='have') return b.left>0;
+    if(f2==='zero') return b.left===0;
+    return true;
+  });
+  el('rc-box-body').innerHTML = bx.map(b=>{
+    const low=b.left===0;
+    return `<tr class="stk-row${STK_BOX===b.code?' stk-on':''}" data-n="${stkEsc(b.name)}" data-b="${stkEsc(b.code)}" onclick="stkPickBox(this.dataset.b,this.dataset.n)"><td><b>${b.code}</b></td><td>${b.name}</td><td>${b.weight?b.weight+'kg':'-'}</td><td>${b.base+b.inn}</td><td>${b.out}</td><td>${low?`<b style="color:#C0392B">${b.left} (소진)</b>`:`<b>${b.left}</b>`}</td></tr>`;
+  }).join('') || `<tr><td colspan="6" class="empty">${BX.length?'조건에 맞는 Box가 없습니다':'입고된 Box가 없습니다 — [📥 창고입고]에서 Box No를 입력해 입고하세요'}</td></tr>`;
+  el('stk-n2').textContent = `${bx.length}건`;
+  const ch=el('stk-chip');
+  if(STK_SEL){ ch.style.display=''; ch.innerHTML=`제품: <b>${stkEsc(STK_SEL)}</b> <a href="javascript:void(0)" onclick="stkReset()" title="선택 해제">✕</a>`; } else ch.style.display='none';
+}
 function rcRender(){
   const nowLocal=()=>{ const d=new Date(); return localDateStr(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
   if (!v('rc-time')) el('rc-time').value=nowLocal();
@@ -161,18 +204,7 @@ function rcRender(){
   const cur=v('rc-box');
   const curP=v('rc-box');
   fillSel('rc-box', S.products().map(p=>({v:p.code, l:`${p.code} · ${p.name}`}))); el('rc-box').value=curP;
-  const need=rcNeed(), BX=boxes();
-  // 제품별 요약(제품 단위 합계 + 오더 필요/가용)
-  el('rc-stock-body').innerHTML = S.products().map(p=>{
-    const c=stockCalc(p.code), nd=need[p.name]||0, av=c.left-nd;
-    const avCell = !c.tracked ? '<span style="color:#6B7280">제한없음</span>' : av<0 ? `<b style="color:#C0392B">${av} (부족)</b>` : `<b>${av}</b>`;
-    return `<tr><td>${p.code}</td><td>${p.name}</td><td>${c.boxes}</td><td>${c.base+c.inn}</td><td>${c.out}</td><td><b>${c.tracked?c.left:'-'}</b></td><td>${nd}</td><td>${avCell}</td></tr>`;
-  }).join('') || '<tr><td colspan="8" class="empty">기준정보 > 제품을 먼저 등록하세요</td></tr>';
-  // Box No 단위 재고
-  el('rc-box-body').innerHTML = BX.map(b=>{
-    const low=b.left===0;
-    return `<tr><td><b>${b.code}</b></td><td>${b.name}</td><td>${b.weight?b.weight+'kg':'-'}</td><td>${b.base+b.inn}</td><td>${b.out}</td><td>${low?`<b style="color:#C0392B">${b.left} (소진)</b>`:`<b>${b.left}</b>`}</td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="empty">입고된 Box가 없습니다 — [📥 창고입고 등록]에서 Box No를 입력해 입고하세요</td></tr>';
+  stkRender();
   const R=S.receipts();
   el('rc-body').innerHTML = R.map((r,i)=>({r,i})).reverse().map(({r,i})=>{
     const cancelled=r.status==='취소';
