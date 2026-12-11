@@ -400,9 +400,12 @@ body.one .op-page > #master-route .card-head span{display:none}
 #pk-view-in .flow-bar .fb-step span{font-size:11.5px;line-height:1.25}
 #pk-view-in .flow-bar .fb-ar{font-size:12px}
 #pk-view-in .card{margin:0}
+#pk-view-stock .card{margin:0}
 #pk-view-in .card-head{padding:7px 12px;font-size:15.5px}
+#pk-view-stock .card-head{padding:7px 12px;font-size:15.5px}
 #pk-view-in .card-head span{display:none}
 #pk-view-in .card-body{padding:10px 12px}
+#pk-view-stock .card-body{padding:10px 12px}
 #rc-form-body{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
 #rc-form-body > div[style*="display:flex"]{display:contents !important}
 #rc-form-body .form-group{margin:0;min-width:0;flex:none !important}
@@ -413,6 +416,7 @@ body.one .op-page > #master-route .card-head span{display:none}
 #rc-form-body #rc-msg{margin-top:0 !important;font-size:14px !important;min-height:20px}
 #pk-view-in .grid2{gap:10px}
 #pk-view-in .tbl-wrap table th,#pk-view-in .tbl-wrap table td{padding:5px 8px}
+#pk-view-stock .tbl-wrap table th,#pk-view-stock .tbl-wrap table td{padding:5px 8px}
 #rc-form-body > .rc-wide{grid-column:1/-1}
 
 /* ── 운영관제: CEO 지시 목록 ── */
@@ -429,3 +433,5 @@ body.one .op-page > #master-route .card-head span{display:none}
 #kpis .kbox .k-ttl{white-space:nowrap;font-size:14.5px;text-overflow:clip;letter-spacing:-.3px}
 .status.s-cancel{background:#F3F4F6;color:#4B5563;border:1px solid #9CA3AF}
 .lg-cx td{background:#F9FAFB;color:#6B7280}
+
+#pk-view-stock .card-head span{color:#e3ecf8 !important;opacity:.9}
