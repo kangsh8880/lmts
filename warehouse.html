@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LMTS - 창고입고/재고</title>
+  <link rel="stylesheet" href="css/style.css?v=20261127">
+  <link rel="stylesheet" href="css/theme.css?v=20261232">
+  <link rel="stylesheet" href="css/mobile.css?v=20261230">
+  <script src="js/i18n-dict.js?v=20261233"></script>
+  <script src="js/i18n.js?v=20261233"></script>
+  <script src="js/theme.js?v=20261233"></script>
+</head>
+<body>
+
+<!-- ══ LOADING OVERLAY ══ -->
+<div class="overlay hidden" id="overlay">
+  <div class="spinner"></div>
+  <div class="overlay-text" id="overlay-text">GitHub에서 데이터 불러오는 중...</div>
+  <div class="overlay-sub" id="overlay-sub">kangsh8880/lmts</div>
+</div>
+
+<!-- ══ TOKEN SETUP MODAL ══ -->
+<div class="modal-bg hidden" id="token-modal">
+  <div class="modal">
+    <div class="modal-title">🔑 GitHub 연결 설정</div>
+    <div class="modal-desc">
+      LMTS 데이터를 GitHub에 저장하려면 Personal Access Token이 필요합니다.<br>
+      토큰은 이 브라우저에만 저장되며, 외부로 전송되지 않습니다.
+    </div>
+    <div class="modal-step">
+      <b>토큰 발급 방법:</b><br>
+      ① GitHub → Settings → Developer settings<br>
+      ② <b>Personal access tokens → Fine-grained tokens → Generate new token</b><br>
+      ③ Repository access: <code>kangsh8880/lmts</code> 선택<br>
+      ④ Permissions → Contents: <code>Read and Write</code> 설정<br>
+      ⑤ Generate token → 복사
+    </div>
+    <div class="token-input-wrap">
+      <input id="token-input" type="password" placeholder="github_pat_xxxxx...">
+      <button class="btn btn-primary" onclick="testAndSaveToken()">연결 테스트</button>
+    </div>
+    <div id="token-status" style="font-size:14.5px;color:var(--gray);margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeTokenModal()">나중에 설정</button>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="nav">
+  <div class="nav-logo">📦 LMTS<span>물류출하추적시스템</span></div>
+  <div class="nav-tabs">
+    <a class="nav-tab" href="ceodash.html" data-page="ceodash.html"><span class="ti">👑</span> CEO대시보드</a>
+    <a class="nav-tab" href="ops.html" data-page="ops.html"><span class="ti">🧭</span> 운영관제</a>
+    <a class="nav-tab" href="master.html" data-page="master.html"><span class="ti">⚙️</span> 기준정보</a>
+    <a class="nav-tab" href="warehouse.html" data-page="warehouse.html"><span class="ti">📦</span> 창고입고/재고</a>
+    <a class="nav-tab" href="order.html" data-page="order.html" data-pages="order.html packing.html"><span class="ti">📋</span> 출하오더/Packing</a>
+    <a class="nav-tab" href="dispatch.html" data-page="dispatch.html"><span class="ti">🚛</span> 차량배차</a>
+    <a class="nav-tab" href="tracking.html" data-page="tracking.html"><span class="ti">📍</span> 거점In/Out</a>
+    <a class="nav-tab" href="map.html" data-page="map.html"><span class="ti">🗺️</span> 위치추적</a>
+    <a class="nav-tab" href="analytics.html" data-page="analytics.html"><span class="ti">📊</span> 물류분석</a>
+  </div>
+  <div class="nav-status" onclick="openTokenModal()" title="GitHub 연결 설정">
+    <div class="status-dot" id="gh-dot"></div>
+    <span id="gh-status-text" style="color:#AACCEE">연결 중...</span>
+  </div>
+</nav>
+
+<div style="max-width:1300px;margin:0 auto;padding:6px 16px 0">
+  <div class="sync-bar hidden" id="sync-bar">
+    <span id="sync-bar-icon">💾</span>
+    <span id="sync-bar-text"></span>
+  </div>
+</div>
+
+<div class="page" style="display:block;padding:16px 20px;max-width:none;margin:0">
+
+  <div class="mst-head">
+    <div class="sec-title" id="pk-title">창고입고/재고</div>
+    <div class="mst-tabs" id="pk-tabs">
+      <button class="btn btn-primary btn-sm" onclick="pkView('in',this)">📥 창고입고</button>
+      <button class="btn btn-ghost btn-sm" onclick="pkView('stock',this)">📊 창고재고</button>
+    </div>
+  </div>
+
+  <div class="pk-fit" id="pk-view-in">
+    <button type="button" class="fb-tg" id="fb-tg" aria-expanded="false" onclick="toggleFlow()">📋 입고 업무 5단계 <span class="fb-tg-ic">▾ 펼치기</span></button>
+    <div class="flow-bar" id="flow-bar">
+      <div class="fb-step"><b>① 입고 발생</b><span>생산공장·협력사·반품이 자사물류창고에 도착</span></div><div class="fb-ar">▶</div>
+      <div class="fb-step"><b>② 검수</b><span>제품·수량·LOT를 서류/라벨과 대조</span></div><div class="fb-ar">▶</div>
+      <div class="fb-step"><b>③ 입고 등록·적치</b><span>이 화면에 등록하고 적치 위치를 기록</span></div><div class="fb-ar">▶</div>
+      <div class="fb-step"><b>④ 재고 반영</b><span>현재고 = 기초 + 입고 − 출하Packing</span></div><div class="fb-ar">▶</div>
+      <div class="fb-step"><b>⑤ 출하오더 → Packing</b><span>재고가 있는 제품만 담기 가능</span></div>
+    </div>
+    <div class="grid2" style="grid-template-columns:minmax(0,3.5fr) minmax(0,8.5fr)">
+      <div class="card"><div class="card-head">📥 창고입고 등록</div><div class="card-body" id="rc-form-body">
+        <div class="form-group"><label>입고 일시</label><input id="rc-time" type="datetime-local"></div>
+        <div class="form-group"><label>입고 구분</label><select id="rc-type"><option>생산공장</option><option>협력사</option><option>반품</option><option>거점 이동</option><option>기초재고</option><option>기타</option></select></div>
+        <div class="form-group"><label>출처 (공장·업체명)</label><input id="rc-src" placeholder="예: UTI VINA 생산라인"></div>
+        <div class="form-group"><label>제품</label><select id="rc-box"><option value="">-- 선택 --</option></select></div>
+        <div style="display:flex;gap:8px">
+          <div class="form-group" style="flex:1"><label>Box No</label><input id="rc-boxno" placeholder="예: BX-0001"></div>
+          <div class="form-group" style="flex:1"><label>중량(kg)</label><input id="rc-weight" type="number" min="0" step="0.1"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <div class="form-group" style="flex:1"><label>입고 수량</label><input id="rc-qty" type="number" min="1"></div>
+          <div class="form-group" style="flex:1"><label>LOT 번호</label><input id="rc-lot" placeholder="LOT-YYMMDD-A"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <div class="form-group" style="flex:1"><label>적치 위치</label><input id="rc-loc" placeholder="A-01-02"></div>
+          <div class="form-group" style="flex:1"><label>담당자</label><input id="rc-person" value="창고담당"></div>
+        </div>
+        <div class="form-group rc-wide"><label>비고</label><input id="rc-note" placeholder="수입검사 결과 등"></div>
+        <button type="button" class="btn btn-primary" style="width:100%;padding:12px;font-size:19px" onclick="rcAdd()">📥 입고 등록</button>
+        <div id="rc-msg" style="margin-top:8px;font-size:15.5px;font-weight:700"></div>
+      </div></div>
+      <div>
+        <div class="card"><div class="card-head">📥 입고 내역</div><div class="card-body">
+          <div class="tbl-wrap" style="max-height:170px;overflow:auto"><table><thead><tr><th>입고번호</th><th>일시</th><th>구분</th><th>출처</th><th>Box No</th><th>제품</th><th>수량</th><th>중량</th><th>LOT</th><th>적치위치</th><th>담당</th><th>비고</th><th>라벨</th><th>취소</th></tr></thead>
+          <tbody id="rc-body"></tbody></table></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="pk-fit" id="pk-view-stock" style="display:none">
+    <div class="grid2" style="grid-template-columns:minmax(0,7fr) minmax(0,5fr)">
+      <div class="card"><div class="card-head">📊 창고 재고 현황 — 제품별 요약 <span style="font-size:13px;font-weight:400;color:#666;margin-left:8px">행을 누르면 오른쪽 Box가 해당 제품으로 조회됩니다</span></div><div class="card-body">
+        <div class="stk-opt">
+          <input id="stk-q1" type="search" placeholder="🔍 제품코드·제품명" oninput="stkRender()">
+          <select id="stk-f1" onchange="stkRender()"><option value="">재고 상태: 전체</option><option value="have">현재고 있음</option><option value="short">소진·부족(가용 ≤ 0)</option><option value="need">오더 필요 있음</option></select>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="stkReset()">↺ 초기화</button>
+          <span class="stk-n" id="stk-n1"></span>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>제품코드</th><th>제품명</th><th>Box 수</th><th>입고(누적)</th><th>출고(누적)</th><th>현재고</th><th>오더 필요</th><th>가용(현재고−필요)</th></tr></thead>
+        <tbody id="rc-stock-body"></tbody></table></div>
+      </div></div>
+      <div class="card"><div class="card-head">📦 Box No별 재고 <span style="font-size:13px;font-weight:400;color:#666;margin-left:8px">행을 누르면 왼쪽 제품이 선택됩니다</span></div><div class="card-body">
+        <div class="stk-opt">
+          <input id="stk-q2" type="search" placeholder="🔍 Box No·제품명" oninput="stkRender()">
+          <select id="stk-f2" onchange="stkRender()"><option value="">Box 상태: 전체</option><option value="have">현재고 있음</option><option value="zero">소진(0)</option></select>
+          <span class="stk-chip" id="stk-chip" style="display:none"></span>
+          <span class="stk-n" id="stk-n2"></span>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>Box No</th><th>제품명</th><th>중량</th><th>입고(누적)</th><th>출고(누적)</th><th>현재고</th></tr></thead>
+        <tbody id="rc-box-body"></tbody></table></div>
+      </div></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="js/common.js?v=20261233"></script>
+<script src="js/evidence.js?v=20261127"></script>
+<script src="js/qrcode.js?v=20261127"></script>
+<script src="js/label.js?v=20261127"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="js/export.js?v=20261127"></script>
+<script src="js/packing.js?v=20261233"></script>
+</body>
+</html>
