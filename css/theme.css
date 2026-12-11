@@ -435,3 +435,16 @@ body.one .op-page > #master-route .card-head span{display:none}
 .lg-cx td{background:#F9FAFB;color:#6B7280}
 
 #pk-view-stock .card-head span{color:#e3ecf8 !important;opacity:.9}
+
+/* PC: 서브탭 화면을 뷰포트 높이에 맞춰 블록이 하단까지 채우도록 */
+@media (min-width:901px){
+  .pk-fit{display:flex;flex-direction:column;height:var(--pkh,auto);min-height:380px}
+  .pk-fit > .grid2{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .pk-fit .grid2 > .card,.pk-fit .grid2 > div{min-height:0;display:flex;flex-direction:column}
+  .pk-fit .grid2 > div > .card{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+  .pk-fit .card > .card-body{flex:1 1 0;min-height:0;overflow:auto}
+  .pk-fit .card > .card-head{flex:0 0 auto}
+  #pk-view-in .tbl-wrap{max-height:none !important}
+  #pk-view-stock > div{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+  #pk-view-stock > div > .card{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+}
