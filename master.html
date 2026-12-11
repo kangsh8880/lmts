@@ -109,13 +109,12 @@
         <div class="form-group"><label>Box No</label><input id="p-code" placeholder="P001"></div>
         <div class="form-group"><label>제품명</label><input id="p-name"></div>
         <div class="form-group"><label>박스규격</label><input id="p-box" placeholder="40x30x25cm"></div>
-        <div class="form-group"><label>기초재고</label><input id="p-qty" type="number"></div>
         <div class="form-group"><label>중량(kg)</label><input id="p-weight" type="number"></div>
         <div class="form-group" style="flex:0 0 auto"><label>&nbsp;</label><button class="btn btn-primary btn-sm" onclick="saveProduct()">+ 등록</button></div>
       </div>
-      <div class="tbl-wrap"><table><thead><tr><th>Box No</th><th>제품명</th><th>박스규격</th><th>기초재고</th><th>입고(누적)</th><th>출고(누적)</th><th>현재고</th><th>중량</th><th>수정 / 삭제</th></tr></thead>
+      <div class="tbl-wrap"><table><thead><tr><th>Box No</th><th>제품명</th><th>박스규격</th><th>중량</th><th>수정 / 삭제</th></tr></thead>
       <tbody id="product-table-body"></tbody></table></div>
-      <div style="font-size:14.5px;color:var(--gray);margin-top:8px">※ 현재고 = 기초재고 + 창고입고(누적) − 출하Packing(누적). 입고는 [입고/출하Packing] 화면의 [📥 창고입고]에서 등록합니다. 현재고가 <b style="color:#C0392B">0</b>이면 빨강(소진)으로 표시됩니다.</div>
+      <div style="font-size:14.5px;color:var(--gray);margin-top:8px">※ 제품 기준정보(Box No·제품명·박스규격·중량)만 관리합니다. 기초재고·입고·출고·현재고는 <b>[입고/출하Packing] → [📥 창고입고] → 📊 창고 재고 현황</b>에서 관리합니다.</div>
     </div></div>
   </div>
   <div id="master-vehicle" style="display:none">
@@ -197,6 +196,6 @@
 <script src="js/common.js?v=20261207b"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="js/export.js?v=20261127"></script>
-<script src="js/master.js?v=20261207d"></script>
+<script src="js/master.js?v=20261225"></script>
 </body>
 </html>
