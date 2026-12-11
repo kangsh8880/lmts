@@ -271,3 +271,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const b = document.createElement('button'); b.id = 'fp-btn'; b.type = 'button'; b.className = 'btn btn-ghost btn-sm'; b.style.cssText = 'margin-top:8px;border-color:#b91c1c;color:#b91c1c;font-weight:700';
   b.textContent = '⚠️ 강제 Packing 처리 (예외)'; b.onclick = forcePackOpen; sel.parentNode.appendChild(b);
 });
+
+/* 휴대폰: 입고 업무 5단계 안내 접기/펴기 (기본 접힘, 선택 기억) */
+function toggleFlow(force){
+  var fb=document.getElementById('flow-bar'),bt=document.getElementById('fb-tg'); if(!fb||!bt) return;
+  var open = (typeof force==='boolean') ? force : !fb.classList.contains('fb-open');
+  fb.classList.toggle('fb-open',open); bt.setAttribute('aria-expanded',open?'true':'false');
+  var ic=bt.querySelector('.fb-tg-ic'); if(ic) ic.textContent = open ? '▴ 접기' : '▾ 펼치기';
+  try{ localStorage.setItem('lmts_pk_flow_open', open?'1':'0'); }catch(e){}
+}
+(function(){ var o=false; try{ o = localStorage.getItem('lmts_pk_flow_open')==='1'; }catch(e){} toggleFlow(o); })();
+
