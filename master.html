@@ -104,17 +104,16 @@
     </div></div>
   </div>
   <div id="master-product" style="display:none">
-    <div class="card"><div class="card-head">📦 보관할 Box 등록</div><div class="card-body">
+    <div class="card"><div class="card-head">📦 제품 기준정보 등록</div><div class="card-body">
       <div class="form-row">
-        <div class="form-group"><label>Box No</label><input id="p-code" placeholder="P001"></div>
+        <div class="form-group"><label>제품코드</label><input id="p-code" placeholder="P001"></div>
         <div class="form-group"><label>제품명</label><input id="p-name"></div>
-        <div class="form-group"><label>박스규격</label><input id="p-box" placeholder="40x30x25cm"></div>
-        <div class="form-group"><label>중량(kg)</label><input id="p-weight" type="number"></div>
+        <div class="form-group"><label>박스규격(표준)</label><input id="p-box" placeholder="40x30x25cm"></div>
         <div class="form-group" style="flex:0 0 auto"><label>&nbsp;</label><button class="btn btn-primary btn-sm" onclick="saveProduct()">+ 등록</button></div>
       </div>
-      <div class="tbl-wrap"><table><thead><tr><th>Box No</th><th>제품명</th><th>박스규격</th><th>중량</th><th>수정 / 삭제</th></tr></thead>
+      <div class="tbl-wrap"><table><thead><tr><th>제품코드</th><th>제품명</th><th>박스규격(표준)</th><th>수정 / 삭제</th></tr></thead>
       <tbody id="product-table-body"></tbody></table></div>
-      <div style="font-size:14.5px;color:var(--gray);margin-top:8px">※ 제품 기준정보(Box No·제품명·박스규격·중량)만 관리합니다. 기초재고·입고·출고·현재고는 <b>[입고/출하Packing] → [📥 창고입고] → 📊 창고 재고 현황</b>에서 관리합니다.</div>
+      <div style="font-size:14.5px;color:var(--gray);margin-top:8px">※ 제품 자체의 기준정보(제품코드·제품명·박스규격)만 관리합니다. <b>Box No·중량·기초재고·재고</b>는 입고 때 결정되므로 <b>[입고/출하Packing] → [📥 창고입고]</b>에서 입력·관리합니다.</div>
     </div></div>
   </div>
   <div id="master-vehicle" style="display:none">
@@ -193,9 +192,9 @@
   </div>
 </div>
 
-<script src="js/common.js?v=20261207b"></script>
+<script src="js/common.js?v=20261226"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="js/export.js?v=20261127"></script>
-<script src="js/master.js?v=20261225"></script>
+<script src="js/master.js?v=20261226"></script>
 </body>
 </html>

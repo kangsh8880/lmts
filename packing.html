@@ -97,9 +97,13 @@
     <div class="grid2" style="grid-template-columns:minmax(0,3.5fr) minmax(0,8.5fr)">
       <div class="card"><div class="card-head">📥 창고입고 등록</div><div class="card-body" id="rc-form-body">
         <div class="form-group"><label>입고 일시</label><input id="rc-time" type="datetime-local"></div>
-        <div class="form-group"><label>입고 구분</label><select id="rc-type"><option>생산공장</option><option>협력사</option><option>반품</option><option>거점 이동</option><option>기타</option></select></div>
+        <div class="form-group"><label>입고 구분</label><select id="rc-type"><option>생산공장</option><option>협력사</option><option>반품</option><option>거점 이동</option><option>기초재고</option><option>기타</option></select></div>
         <div class="form-group"><label>출처 (공장·업체명)</label><input id="rc-src" placeholder="예: UTI VINA 생산라인"></div>
-        <div class="form-group"><label>제품 (보관 Box)</label><select id="rc-box"><option value="">-- 선택 --</option></select></div>
+        <div class="form-group"><label>제품</label><select id="rc-box"><option value="">-- 선택 --</option></select></div>
+        <div style="display:flex;gap:8px">
+          <div class="form-group" style="flex:1"><label>Box No</label><input id="rc-boxno" placeholder="예: BX-0001"></div>
+          <div class="form-group" style="flex:1"><label>중량(kg)</label><input id="rc-weight" type="number" min="0" step="0.1"></div>
+        </div>
         <div style="display:flex;gap:8px">
           <div class="form-group" style="flex:1"><label>입고 수량</label><input id="rc-qty" type="number" min="1"></div>
           <div class="form-group" style="flex:1"><label>LOT 번호</label><input id="rc-lot" placeholder="LOT-YYMMDD-A"></div>
@@ -114,11 +118,15 @@
       </div></div>
       <div>
         <div class="card"><div class="card-head">📊 창고 재고 현황 <span style="font-size:13px;font-weight:400;color:#666;margin-left:8px">오더 필요 = 아직 Packing 전(대기) 오더의 출하 수량 합계</span></div><div class="card-body">
-          <div class="tbl-wrap"><table><thead><tr><th>Box No</th><th>제품명</th><th>기초재고</th><th>입고(누적)</th><th>출고(누적)</th><th>현재고</th><th>오더 필요</th><th>가용(현재고−필요)</th></tr></thead>
+          <div style="font-weight:700;margin:2px 0 6px">제품별 요약</div>
+          <div class="tbl-wrap"><table><thead><tr><th>제품코드</th><th>제품명</th><th>Box 수</th><th>입고(누적)</th><th>출고(누적)</th><th>현재고</th><th>오더 필요</th><th>가용(현재고−필요)</th></tr></thead>
           <tbody id="rc-stock-body"></tbody></table></div>
+          <div style="font-weight:700;margin:14px 0 6px">Box No별 재고</div>
+          <div class="tbl-wrap"><table><thead><tr><th>Box No</th><th>제품명</th><th>중량</th><th>입고(누적)</th><th>출고(누적)</th><th>현재고</th></tr></thead>
+          <tbody id="rc-box-body"></tbody></table></div>
         </div></div>
         <div class="card" style="margin-top:12px"><div class="card-head">📥 입고 내역</div><div class="card-body">
-          <div class="tbl-wrap" style="max-height:170px;overflow:auto"><table><thead><tr><th>입고번호</th><th>일시</th><th>구분</th><th>출처</th><th>제품</th><th>수량</th><th>LOT</th><th>적치위치</th><th>담당</th><th>비고</th><th>라벨</th><th>취소</th></tr></thead>
+          <div class="tbl-wrap" style="max-height:170px;overflow:auto"><table><thead><tr><th>입고번호</th><th>일시</th><th>구분</th><th>출처</th><th>Box No</th><th>제품</th><th>수량</th><th>중량</th><th>LOT</th><th>적치위치</th><th>담당</th><th>비고</th><th>라벨</th><th>취소</th></tr></thead>
           <tbody id="rc-body"></tbody></table></div>
         </div></div>
       </div>
@@ -158,12 +166,12 @@
   </div>
 </div>
 
-<script src="js/common.js?v=20261207b"></script>
+<script src="js/common.js?v=20261226"></script>
 <script src="js/evidence.js?v=20261127"></script>
 <script src="js/qrcode.js?v=20261127"></script>
 <script src="js/label.js?v=20261127"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="js/export.js?v=20261127"></script>
-<script src="js/packing.js?v=20261225"></script>
+<script src="js/packing.js?v=20261226"></script>
 </body>
 </html>
