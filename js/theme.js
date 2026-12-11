@@ -73,10 +73,10 @@
     if (tabs && !document.querySelector('.m-tabbar')) {
       const here = location.pathname.split('/').pop() || 'ceodash.html';
       const tb = document.createElement('nav'); tb.className = 'm-tabbar';
-      ['ops.html', 'order.html', 'packing.html', 'tracking.html'].forEach(h => {
+      ['ops.html', 'warehouse.html', 'order.html', 'tracking.html'].forEach(h => {
         const t = tabs.querySelector('.nav-tab[href="' + h + '"]'); if (!t) return;
         const ic = t.querySelector('.ti'), icT = ic ? ic.textContent.trim() : '';
-        const a = document.createElement('a'); a.href = h; a.className = 'm-tab' + (h === here ? ' on' : '');
+        const a = document.createElement('a'); a.href = h; a.className = 'm-tab' + (h === (here === 'packing.html' ? 'order.html' : here) ? ' on' : '');
         const i1 = document.createElement('span'); i1.className = 'mi'; i1.textContent = icT;
         const l1 = document.createElement('span'); l1.className = 'ml'; l1.textContent = t.textContent.replace(icT, '').trim();
         a.appendChild(i1); a.appendChild(l1); tb.appendChild(a);

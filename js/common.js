@@ -430,7 +430,7 @@ function initNav() {
   try { reconcileOrderStatus(); } catch (e) { console.warn('status reconcile', e); }
   const page = location.pathname.split('/').pop() || 'index.html';
   document.querySelectorAll('.nav-tab').forEach(t => {
-    t.classList.toggle('active', t.dataset.page === page);
+    t.classList.toggle('active', (t.dataset.pages || t.dataset.page || '').split(' ').includes(page));
   });
 }
 // goPage 하위호환성 유지 (일부 코드에서 호출될 수 있음)
