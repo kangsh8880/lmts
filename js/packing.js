@@ -143,6 +143,7 @@ function pkView(v2, btn){
   try{ sessionStorage.setItem('lmts_pk_view', v2); }catch(e){}
   if (v2==='in' || v2==='stock') rcRender(); else fillPackingSelects();
   pkFit(); setTimeout(pkFit,60);
+  if (v2==='stock' && !window._stk0){ window._stk0=1; setTimeout(()=>document.querySelectorAll('#pk-view-stock .m-fold-ok').forEach(c=>c.classList.remove('m-fold')),250); }
 }
 function pkFit(){
   const v=['pk-view-in','pk-view-stock','pk-view-out'].map(el).find(x=>x&&x.style.display!=='none');
