@@ -38,29 +38,25 @@
       "code": "P001",
       "name": "OLED Module A타입",
       "box": "50x40x30cm",
-      "qty": 10,
-      "weight": 8.5
+      "bxDone": true
     },
     {
       "code": "P002",
       "name": "LCD Panel B타입",
       "box": "60x45x25cm",
-      "qty": 6,
-      "weight": 12
+      "bxDone": true
     },
     {
       "code": "P003",
       "name": "Camera Module C타입",
       "box": "30x25x20cm",
-      "qty": 20,
-      "weight": 3.2
+      "bxDone": true
     },
     {
       "code": "P004",
       "name": "Phone Glass",
       "box": "20x200x30cm",
-      "qty": "15",
-      "weight": "300"
+      "bxDone": true
     }
   ],
   "vehicles": [
@@ -472,7 +468,7 @@
         {
           "seq": 1,
           "packNo": "1",
-          "boxNo": "P004",
+          "boxNo": "BX-0004",
           "product": "Phone Glass",
           "qty": 2,
           "at": "13:10"
@@ -489,7 +485,7 @@
         {
           "seq": 1,
           "packNo": "1",
-          "boxNo": "P002",
+          "boxNo": "BX-0002",
           "product": "LCD Panel B타입",
           "qty": 1,
           "at": "13:23"
@@ -497,7 +493,7 @@
         {
           "seq": 2,
           "packNo": "1",
-          "boxNo": "P004",
+          "boxNo": "BX-0004",
           "product": "Phone Glass",
           "qty": 1,
           "at": "13:23"
@@ -514,7 +510,7 @@
         {
           "seq": 1,
           "packNo": "1",
-          "boxNo": "P003",
+          "boxNo": "BX-0003",
           "product": "Camera Module C타입",
           "qty": 3,
           "at": "16:28"
@@ -522,7 +518,7 @@
         {
           "seq": 2,
           "packNo": "1",
-          "boxNo": "P004",
+          "boxNo": "BX-0004",
           "product": "Phone Glass",
           "qty": 3,
           "at": "16:28"
@@ -530,7 +526,7 @@
         {
           "seq": 3,
           "packNo": "1",
-          "boxNo": "P003",
+          "boxNo": "BX-0003",
           "product": "Camera Module C타입",
           "qty": 2,
           "at": "16:28"
@@ -575,7 +571,7 @@
       "lines": [],
       "stockLines": [
         {
-          "boxNo": "P002",
+          "boxNo": "BX-0002",
           "product": "LCD Panel B타입",
           "qty": 3
         }
@@ -1033,7 +1029,7 @@
     {
       "no": "RCV-261121-001",
       "time": "2026-11-21 12:20",
-      "boxNo": "P004",
+      "boxNo": "BX-0004",
       "product": "Phone Glass",
       "qty": 20,
       "lot": "LOT-20261121001",
@@ -1042,6 +1038,66 @@
       "loc": "A-03-10",
       "person": "창고담당",
       "note": "검사 완료",
+      "status": "입고완료"
+    },
+    {
+      "no": "RCV-BASE-BX-0001",
+      "time": "2026-11-21 12:20",
+      "boxNo": "BX-0001",
+      "product": "OLED Module A타입",
+      "qty": 10,
+      "weight": 8.5,
+      "lot": "",
+      "srcType": "기초재고",
+      "src": "기초재고 이관",
+      "loc": "",
+      "person": "시스템 이관",
+      "note": "제품 기준정보의 기초재고를 Box No로 이관",
+      "status": "입고완료"
+    },
+    {
+      "no": "RCV-BASE-BX-0002",
+      "time": "2026-11-21 12:20",
+      "boxNo": "BX-0002",
+      "product": "LCD Panel B타입",
+      "qty": 6,
+      "weight": 12,
+      "lot": "",
+      "srcType": "기초재고",
+      "src": "기초재고 이관",
+      "loc": "",
+      "person": "시스템 이관",
+      "note": "제품 기준정보의 기초재고를 Box No로 이관",
+      "status": "입고완료"
+    },
+    {
+      "no": "RCV-BASE-BX-0003",
+      "time": "2026-11-21 12:20",
+      "boxNo": "BX-0003",
+      "product": "Camera Module C타입",
+      "qty": 20,
+      "weight": 3.2,
+      "lot": "",
+      "srcType": "기초재고",
+      "src": "기초재고 이관",
+      "loc": "",
+      "person": "시스템 이관",
+      "note": "제품 기준정보의 기초재고를 Box No로 이관",
+      "status": "입고완료"
+    },
+    {
+      "no": "RCV-BASE-BX-0004",
+      "time": "2026-11-21 12:20",
+      "boxNo": "BX-0004",
+      "product": "Phone Glass",
+      "qty": 15,
+      "weight": 300,
+      "lot": "",
+      "srcType": "기초재고",
+      "src": "기초재고 이관",
+      "loc": "",
+      "person": "시스템 이관",
+      "note": "제품 기준정보의 기초재고를 Box No로 이관",
       "status": "입고완료"
     }
   ],
@@ -1445,5 +1501,5 @@
       "lang": "ko"
     }
   ],
-  "lastUpdated": "2026-12-10 19:20"
+  "lastUpdated": "2026-12-11 10:18"
 }
