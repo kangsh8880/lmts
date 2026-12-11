@@ -117,11 +117,11 @@
         <div id="rc-msg" style="margin-top:8px;font-size:15.5px;font-weight:700"></div>
       </div></div>
       <div>
-        <div class="card"><div class="card-head">📊 창고 재고 현황 <span style="font-size:13px;font-weight:400;color:#666;margin-left:8px">오더 필요 = 아직 Packing 전(대기) 오더의 출하 수량 합계</span></div><div class="card-body">
-          <div style="font-weight:700;margin:2px 0 6px">제품별 요약</div>
+        <div class="card"><div class="card-head">📊 창고 재고 현황 — 제품별 요약 <span style="font-size:13px;font-weight:400;color:#666;margin-left:8px">오더 필요 = 아직 Packing 전(대기) 오더의 출하 수량 합계</span></div><div class="card-body">
           <div class="tbl-wrap"><table><thead><tr><th>제품코드</th><th>제품명</th><th>Box 수</th><th>입고(누적)</th><th>출고(누적)</th><th>현재고</th><th>오더 필요</th><th>가용(현재고−필요)</th></tr></thead>
           <tbody id="rc-stock-body"></tbody></table></div>
-          <div style="font-weight:700;margin:14px 0 6px">Box No별 재고</div>
+        </div></div>
+        <div class="card" style="margin-top:12px"><div class="card-head">📦 Box No별 재고 <span style="font-size:13px;font-weight:400;color:#666;margin-left:8px">Box No·중량은 입고 등록 때 입력한 값입니다</span></div><div class="card-body">
           <div class="tbl-wrap"><table><thead><tr><th>Box No</th><th>제품명</th><th>중량</th><th>입고(누적)</th><th>출고(누적)</th><th>현재고</th></tr></thead>
           <tbody id="rc-box-body"></tbody></table></div>
         </div></div>
@@ -172,6 +172,6 @@
 <script src="js/label.js?v=20261127"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="js/export.js?v=20261127"></script>
-<script src="js/packing.js?v=20261226"></script>
+<script src="js/packing.js?v=20261227"></script>
 </body>
 </html>
