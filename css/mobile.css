@@ -475,11 +475,8 @@ html[data-theme="dark"] .fb-tg{background:#252E3F;border-color:#64748B;color:#E2
 html[data-theme="dark"] .fb-tg .fb-tg-ic{color:#A8B6CA}
 
 
-/* 창고재고 탭: 폰에서도 표 카드를 항상 펼침 + 3개 서브탭 한 줄 */
+/* 3개 서브탭 한 줄 */
 @media (max-width:900px){
-  #pk-view-stock .m-fold-ok.m-fold > .card-body{display:block !important}
-  #pk-view-stock .m-fold-ok > .card-head{cursor:default;padding-right:12px !important}
-  #pk-view-stock .m-fold-ok > .card-head::after{display:none}
   #pk-tabs{flex-wrap:nowrap}
   #pk-tabs .btn{font-size:14px !important;padding:8px 4px !important;flex:1 1 0;min-width:0;white-space:nowrap}
 }
