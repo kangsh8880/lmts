@@ -142,7 +142,16 @@ function pkView(v2, btn){
   if (btn) btn.className = btn.className.replace('btn-ghost','btn-primary');
   try{ sessionStorage.setItem('lmts_pk_view', v2); }catch(e){}
   if (v2==='in' || v2==='stock') rcRender(); else fillPackingSelects();
+  pkFit(); setTimeout(pkFit,60);
 }
+function pkFit(){
+  const v=['pk-view-in','pk-view-stock','pk-view-out'].map(el).find(x=>x&&x.style.display!=='none');
+  if(!v) return;
+  if(innerWidth<=900){ v.style.removeProperty('--pkh'); return; }
+  const t=v.getBoundingClientRect().top;
+  v.style.setProperty('--pkh', Math.max(380, innerHeight-t-20)+'px');
+}
+window.addEventListener('resize',pkFit);
 function rcNeed(){ return needByProduct(); }
 function rcRender(){
   const nowLocal=()=>{ const d=new Date(); return localDateStr(d)+'T'+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
