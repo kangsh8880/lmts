@@ -445,6 +445,20 @@ body.one .op-page > #master-route .card-head span{display:none}
   .pk-fit .card > .card-body{flex:1 1 0;min-height:0;overflow:auto}
   .pk-fit .card > .card-head{flex:0 0 auto}
   #pk-view-in .tbl-wrap{max-height:none !important}
-  #pk-view-stock > div{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
-  #pk-view-stock > div > .card{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 }
+
+/* 창고재고 좌우 분할: 조회 옵션·행 연계 */
+.stk-opt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+.stk-opt input,.stk-opt select{height:32px;padding:4px 8px;font-size:14px;width:auto;min-width:0;flex:1 1 130px;max-width:220px}
+.stk-opt .btn{height:32px;padding:0 10px}
+.stk-n{margin-left:auto;font-size:13px;color:#4b5563;font-weight:700}
+.stk-chip{font-size:13px;border:1px solid #333;border-radius:12px;padding:2px 10px;background:#EAF2FB}
+.stk-chip a{color:#C0392B;text-decoration:none;font-weight:800;margin-left:4px}
+tr.stk-row{cursor:pointer}
+tr.stk-row:hover td{background:#F1F6FC}
+tr.stk-on td{background:#DDE9F7 !important;font-weight:700}
+tr.stk-on td:first-child{box-shadow:inset 3px 0 0 #1f3a63}
+html[data-theme="dark"] tr.stk-row:hover td{background:#27344c}
+html[data-theme="dark"] tr.stk-on td{background:#33466a !important}
+html[data-theme="dark"] .stk-chip{background:#27344c;border-color:#9aa8c0}
+html[data-theme="dark"] .stk-n{color:#b6c0d2}
