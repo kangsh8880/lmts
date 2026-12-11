@@ -136,11 +136,12 @@ function renderPackingDone() {
 // ══ 자사물류창고 입고(창고입고) ══
 function pkView(v2, btn){
   el('pk-view-in').style.display = v2==='in' ? '' : 'none';
+  el('pk-view-stock').style.display = v2==='stock' ? '' : 'none';
   el('pk-view-out').style.display = v2==='out' ? '' : 'none';
   document.querySelectorAll('#pk-tabs .btn').forEach(b=>b.className=b.className.replace('btn-primary','btn-ghost'));
   if (btn) btn.className = btn.className.replace('btn-ghost','btn-primary');
   try{ sessionStorage.setItem('lmts_pk_view', v2); }catch(e){}
-  if (v2==='in') rcRender(); else fillPackingSelects();
+  if (v2==='in' || v2==='stock') rcRender(); else fillPackingSelects();
 }
 function rcNeed(){ return needByProduct(); }
 function rcRender(){
@@ -203,7 +204,7 @@ window.lmtsReady = function() {
   initNav();
   fillPackingSelects();
   let vw='out'; try{ vw=sessionStorage.getItem('lmts_pk_view')||'out'; }catch(e){}
-  const bs=document.querySelectorAll('#pk-tabs .btn'); pkView(vw, bs[vw==='in'?0:1]);
+  const bs=document.querySelectorAll('#pk-tabs .btn'); pkView(vw, bs[vw==='in'?0:vw==='stock'?1:2]);
 };
 
 
